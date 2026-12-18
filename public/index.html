@@ -1,2380 +1,440 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Attenuation Calculator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --navy:#0e1b24; --navy-2:#0b7a74; --gold:#b8790a;
-    --cyan:#0e9e96; --cyan-dim:#0b7a74;
-    --bg:#f4f7fa; --card:#ffffff; --card-2:#f7f9fb;
-    --line:#dbe4ea; --line-bright:#b9cbd6;
-    --ink:#0e1b24; --muted:#5f7688;
-    --font-sans:'Space Grotesk', -apple-system, sans-serif;
-    --font-mono:'JetBrains Mono', monospace;
-    --rA:#1d6fd6; --rA-bg:#e6f0fd;
-    --rB1:#0f9e6d; --rB1-bg:#e3f6ee;
-    --rB2:#b8790a; --rB2-bg:#f8ecd7;
-    --rC:#d13c3c; --rC-bg:#fbe6e6;
-    --rNT:#6b7d8a; --rNT-bg:#eef1f3;
-  }
-  *{box-sizing:border-box;}
-  body{
-    margin:0;font-family:var(--font-sans);color:var(--ink);
-    background:
-      linear-gradient(rgba(14,158,150,.05) 1px, transparent 1px) 0 0/100% 28px,
-      linear-gradient(90deg, rgba(14,158,150,.05) 1px, transparent 1px) 0 0/28px 100%,
-      var(--bg);
-  }
-  header{background:#ffffff;color:var(--ink);padding:22px 32px 20px;position:relative;overflow:hidden;border-bottom:1px solid var(--line-bright);}
-  header::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
-  header h1{margin:0 0 4px;font-size:21px;font-weight:600;}
-  header p{margin:0;font-size:13px;color:var(--muted);max-width:680px;line-height:1.5;}
-  .plant-bar{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap;}
-  .plant-bar select, .plant-bar input{padding:7px 10px;border-radius:3px;border:1px solid var(--line-bright);background:var(--card-2);color:var(--ink);font-size:13px;font-family:var(--font-mono);}
-  .plant-bar button{padding:7px 14px;border-radius:3px;border:1px solid var(--gold);background:var(--gold);color:#fff;font-weight:600;font-size:12px;font-family:var(--font-mono);letter-spacing:.02em;cursor:pointer;}
-  main{max-width:1180px;margin:0 auto;padding:22px 20px 60px;}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:20px 22px;margin-bottom:18px;position:relative;box-shadow:0 1px 2px rgba(14,27,36,.04);}
-  .card::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--cyan),transparent 85%);border-radius:6px 0 0 6px;}
-  .card h2{font-size:15px;margin:0 0 14px;display:flex;align-items:center;gap:9px;font-weight:600;}
-  .card h2 .step{width:auto;min-width:22px;height:22px;padding:0 6px;border-radius:3px;background:transparent;border:1px solid var(--cyan);color:var(--cyan-dim);font-size:11px;font-family:var(--font-mono);font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-  .grid-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;}
-  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;font-family:var(--font-mono);letter-spacing:.02em;}
-  .field input[type=number], .field input[type=text], .field select{width:100%;padding:8px 10px;border:1px solid var(--line-bright);border-radius:3px;font-size:13px;font-family:var(--font-mono);background:var(--card-2);color:var(--ink);}
-  .field input:focus, .field select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan);}
-  .legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
-  .legend span{font-size:11px;padding:4px 9px;border-radius:3px;display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);}
-  .legend .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
-  .summary-note{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.6;font-family:var(--font-mono);}
-  .dropzone{border:1.5px dashed var(--line-bright);border-radius:6px;padding:24px;text-align:center;color:var(--muted);cursor:pointer;font-size:13.5px;}
-  .dropzone.drag{border-color:var(--cyan);background:var(--card-2);}
-  .dropzone strong{color:var(--cyan-dim);}
-  #fileInput{display:none;}
-  .upload-status{font-size:12px;color:var(--muted);margin-top:10px;min-height:16px;font-family:var(--font-mono);}
-  .stat-cards{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
-  .stat{flex:1;min-width:100px;border:1px solid var(--line);border-radius:4px;padding:12px 14px;text-align:center;background:var(--card-2);}
-  .stat .num{font-size:22px;font-weight:700;font-family:var(--font-mono);}
-  .stat .lbl{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--font-mono);}
-  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
-  .tab{padding:7px 13px;border-radius:3px;background:var(--card);color:var(--muted);font-size:11px;font-family:var(--font-mono);cursor:pointer;border:1px solid var(--line-bright);}
-  .tab.active{background:var(--cyan);color:#fff;border-color:var(--cyan);font-weight:700;}
-  table{width:100%;border-collapse:collapse;font-size:13px;}
-  #detailTable{width:auto;}
-  #detailTable td, #detailTable th{padding:8px 14px;white-space:nowrap;}
-  .mapping-table{width:auto;border-spacing:0;}
-  .mapping-table th{padding:2px 1px;white-space:nowrap;font-size:9px;text-align:center;color:var(--muted);font-family:var(--font-mono);}
-  .mapping-table td{padding:12px 1px;white-space:nowrap;font-size:9px;text-align:center;}
-  .mapping-table td:first-child, .mapping-table th:first-child{text-align:left;font-weight:600;padding-left:4px;padding-right:8px;color:var(--ink);font-family:var(--font-mono);}
-  .mapping-table .rating-pill{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;min-width:18px;padding:0;font-size:7.5px;border-radius:50%;line-height:1;}
-  .mapping-table .rating-NT{color:#4a5361;}
-  th,td{padding:8px 9px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;}
-  th:first-child,td:first-child{text-align:left;}
-  thead th{background:var(--card-2);color:var(--muted);font-weight:600;font-size:10.5px;font-family:var(--font-mono);position:sticky;top:0;}
-  tbody tr:hover{background:var(--card-2);}
-  .rating-pill{display:inline-block;min-width:30px;padding:3px 9px;border-radius:20px;font-weight:700;font-size:11.5px;text-align:center;font-family:var(--font-mono);}
-  .rating-A{background:var(--rA-bg);color:var(--rA);border:1px solid rgba(29,111,214,.3);}
-  .rating-B1{background:var(--rB1-bg);color:var(--rB1);border:1px solid rgba(15,158,109,.3);}
-  .rating-B2{background:var(--rB2-bg);color:var(--rB2);border:1px solid rgba(184,121,10,.3);}
-  .rating-C{background:var(--rC-bg);color:var(--rC);border:1px solid rgba(209,60,60,.3);}
-  .rating-NT{background:var(--rNT-bg);color:var(--rNT);border:1px solid rgba(107,125,138,.3);}
-  .table-wrap{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:6px;}
-  .btn{background:var(--cyan);color:#fff;border:1px solid var(--cyan);border-radius:3px;padding:10px 20px;font-size:12px;font-family:var(--font-mono);font-weight:600;letter-spacing:.02em;cursor:pointer;}
-  .btn:hover{background:var(--cyan-dim);border-color:var(--cyan-dim);}
-  .btn:disabled{background:var(--line-bright);border-color:var(--line-bright);color:#fff;cursor:not-allowed;}
-  .btn.secondary{background:#fff;color:var(--cyan-dim);border:1px solid var(--cyan);}
-  .btn.secondary:hover{background:var(--card-2);}
-  .btn-row{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;}
-  .empty-hint{font-size:13px;color:var(--muted);text-align:center;padding:26px 10px;}
-  footer{text-align:center;font-size:11px;color:var(--muted);padding:20px;font-family:var(--font-mono);}
-  #app{display:none;}
-  #noPlant{display:none;max-width:480px;margin:60px auto;}
-  .visual-wrap{display:flex;gap:0;align-items:flex-start;}
-  .visual-scroll{max-width:100%;overflow-x:auto;border:1px solid var(--line);border-right:none;border-radius:6px 0 0 6px;padding:14px 4px 6px 10px;background:var(--card-2);}
-  .visual-columns{display:flex;gap:4px;align-items:flex-end;}
-  .visual-col{display:flex;flex-direction:column;align-items:center;width:20px;flex-shrink:0;}
-  .visual-col .tube-no{font-size:9.5px;color:var(--muted);margin-bottom:3px;writing-mode:vertical-rl;height:16px;font-family:var(--font-mono);}
-  .tube1-dir-marker{display:none;}
-  .visual-dir-row{display:flex;justify-content:space-between;padding:8px 10px 0;}
-  .visual-dir-arrow{text-align:center;}
-  .visual-dir-arrow .lbl{font-size:11px;color:var(--muted);margin-bottom:2px;font-family:var(--font-mono);}
-  .visual-dir-arrow .arrow{color:var(--cyan-dim);font-size:18px;font-weight:700;line-height:1;}
-  .visual-col canvas{border-radius:2px;display:block;}
-  .visual-col .tube-rating{margin-top:4px;font-size:9px;font-weight:700;padding:1px 4px;border-radius:8px;font-family:var(--font-mono);}
-  .visual-legend{display:flex;align-items:stretch;gap:6px;flex-shrink:0;padding:14px 10px 6px 6px;border:1px solid var(--line);border-left:none;border-radius:0 6px 6px 0;background:var(--card-2);}
-  .visual-legend-labels{display:flex;flex-direction:column;justify-content:space-between;font-size:10px;color:var(--muted);padding:1px 0;font-family:var(--font-mono);}
-  .visual-legend-caption{writing-mode:vertical-rl;font-size:9.5px;color:var(--muted);white-space:nowrap;display:flex;align-items:center;justify-content:center;margin-left:2px;font-family:var(--font-mono);align-self:flex-start;height:auto;}
-  .iso-scene{transform:perspective(1400px) rotateX(55deg) rotateZ(-25deg);transform-origin:center;display:flex;gap:4px;align-items:flex-end;width:max-content;}
-  textarea{resize:vertical;font-family:var(--font-sans);}
-  .report-img-item{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;}
-  .report-img-item img{height:50px;border-radius:4px;border:1px solid var(--line);}
-  .report-img-item .name{flex:1;font-size:12px;font-family:var(--font-mono);}
-  .report-img-item button{background:none;border:none;color:var(--rC);cursor:pointer;font-size:12px;font-family:var(--font-mono);}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QC Tracker</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-<div id="loginScreen" style="display:none;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);">
-  <div style="background:var(--card);border:1px solid var(--line);border-radius:6px;padding:32px 30px;width:100%;max-width:340px;box-shadow:0 1px 2px rgba(14,27,36,.04);position:relative;">
-    <div style="position:absolute;top:0;left:0;width:3px;height:100%;background:linear-gradient(180deg,var(--cyan),transparent 85%);border-radius:6px 0 0 6px;"></div>
-    <h1 style="font-size:18px;margin:0 0 4px;">Attenuation Calculator</h1>
-    <p style="font-size:12.5px;color:var(--muted);margin:0 0 22px;">Login untuk mengakses — hubungi admin kalau belum punya akun.</p>
-    <div class="field" style="margin-bottom:14px;"><label>Email</label><input type="email" id="loginEmail" placeholder="nama@email.com"></div>
-    <div class="field" style="margin-bottom:18px;"><label>Password</label><input type="password" id="loginPassword" placeholder="••••••••"></div>
-    <button class="btn" id="loginBtn" style="width:100%;">Masuk</button>
-    <div id="loginError" style="color:var(--rC);font-size:12px;margin-top:12px;font-family:var(--font-mono);"></div>
-  </div>
+<div id="login-view" class="login hidden">
+  <form id="login-form" class="login-card">
+    <div class="brand"><span class="dot"></span>QC Tracker</div>
+    <p class="muted">Monitoring progres QC material &amp; incoming inspection</p>
+    <label>Username<input name="username" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Masuk</button>
+    <p id="login-error" class="error"></p>
+  </form>
 </div>
 
-<header id="mainHeader" style="display:none;">
-  <h1>Attenuation Calculator</h1>
-  <p>Upload file hasil export OmniPC satu per satu (satu file = satu tube). Data tersimpan di database per pabrik/reformer, jadi bisa diakses lagi kapan pun.</p>
-  <div class="plant-bar" id="plantBar" style="display:none;">
-    <select id="plantSelect"></select>
-    <button id="newPlantBtn">+ Pabrik Baru</button>
-    <button id="deletePlantBtn" style="background:transparent;border:1px solid #d13c3c;color:#d13c3c;">Hapus Pabrik Ini</button>
-    <span style="flex:1;"></span>
-    <span id="loggedInAs" style="font-size:12px;color:var(--muted);font-family:var(--font-mono);"></span>
-    <button id="logoutBtn" style="background:transparent;border:1px solid var(--line-bright);color:var(--muted);">Logout</button>
-  </div>
-</header>
+<div id="app-view" class="hidden">
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span>QC Tracker <small id="unit-name"></small></div>
+    <nav>
+      <a href="#dashboard" data-route="dashboard">Dashboard</a>
+      <a href="#qc" data-route="qc">Daftar QC</a>
+      <a href="#laporan" data-route="laporan">Laporan QC</a>
+      <a href="#report" data-route="report">Report</a>
+      <a href="#admin" data-route="admin" class="admin-only">Admin</a>
+    </nav>
+    <div class="user">
+      <span id="user-name"></span>
+      <button class="btn ghost small" id="btn-password">Ganti password</button>
+      <button class="btn ghost small" id="btn-logout">Keluar</button>
+    </div>
+  </header>
 
-<main id="mainContent">
+  <main>
+    <!-- Dashboard -->
+    <section id="view-dashboard" class="view">
+      <div class="page-head">
+        <h1>Dashboard</h1>
+        <p class="muted" id="dash-date"></p>
+      </div>
+      <div class="tiles">
+        <div class="tile"><span class="label">QC Outstanding</span><span class="value" id="t-open">–</span></div>
+        <div class="tile green"><span class="label">Hijau (≤ <span class="g-max"></span> hari kerja)</span><span class="value" id="t-hijau">–</span></div>
+        <div class="tile yellow"><span class="label">Kuning (<span class="g-min"></span>–<span class="y-max"></span>)</span><span class="value" id="t-kuning">–</span></div>
+        <div class="tile red"><span class="label">Merah (&gt; <span class="y-max"></span>)</span><span class="value" id="t-merah">–</span></div>
+        <div class="tile"><span class="label">Tepat waktu bulan ini</span><span class="value" id="t-ontime">–</span></div>
+      </div>
+      <div id="alert-kendala" class="alert hidden"></div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Prioritas tindak lanjut</h2>
+          <p class="muted small-text">QC outstanding berstatus kuning dan merah, diurutkan dari lead time terlama.</p>
+          <div class="table-wrap"><table class="table"><thead><tr><th class="no">No</th><th>QC</th><th>Nama barang</th><th>Bidang</th><th class="num">LT</th><th>Kendala / progres terakhir</th></tr></thead><tbody id="prio-body"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h2>Rekap per bidang</h2>
+          <div class="table-wrap"><table class="table wrap-head"><thead><tr><th>Bidang / petugas</th><th class="num">QC Outstanding</th><th class="num">H</th><th class="num">K</th><th class="num">M</th><th class="num">Belum update kendala</th><th class="num">Selesai</th><th class="num">Rata² LT</th><th class="num">Tepat waktu</th></tr></thead><tbody id="pet-body"></tbody></table></div>
+        </div>
+      </div>
+    </section>
 
-  <div class="card" id="noPlant">
-    <h2><span class="step">0</span>Buat Pabrik / Reformer Pertama</h2>
-    <div class="field"><label>Nama pabrik/reformer</label><input type="text" id="firstPlantName" placeholder="misal: Pusri IIB Reformer"></div>
-    <div class="btn-row"><button class="btn" id="createFirstPlantBtn">Buat</button></div>
-  </div>
+    <!-- Daftar QC -->
+    <section id="view-qc" class="view hidden">
+      <div class="page-head">
+        <h1>Daftar QC</h1>
+        <div class="actions">
+          <button class="btn" id="btn-export">Export CSV</button>
+          <button class="btn inputter-only" id="btn-import">Impor Excel TU</button>
+          <button class="btn primary inputter-only" id="btn-add">+ QC masuk</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input id="f-q" placeholder="Cari nama barang, mat. code, no. QC/GR/PO/PR, vendor, POK">
+        <select id="f-status"><option value="open">Outstanding</option><option value="selesai">Selesai</option><option value="batal">Batal (salah register)</option><option value="">Semua</option></select>
+        <select id="f-warna"><option value="">Semua status</option><option value="hijau">Hijau</option><option value="kuning">Kuning</option><option value="merah">Merah</option><option value="kosong">Merah – belum update kendala</option></select>
+        <select id="f-bidang"><option value="">Semua bidang</option></select>
+        <select id="f-jenis"><option value="">WH &amp; DC</option><option value="WH">Warehouse (WH)</option><option value="DC">Direct Charge (DC)</option></select>
+      </div>
+      <div class="card flush">
+        <div class="table-wrap">
+          <table class="table qc-table" id="qc-table">
+            <thead><tr><th class="no">No</th><th>No. QC</th><th>No. GR / PO / PR</th><th>Nama barang</th><th>Vendor</th><th>Bidang</th><th>P</th><th>M</th><th>G</th><th class="num">LT</th><th>Penyerahan</th><th>TE/TO</th><th class="pok-col" title="Jeda lead time karena menunggu pihak ketiga: Analisa Lab, Analisa komposisi material, tes valve/motor, commissioning">Pihak ke-3</th><th>Kendala / progres terakhir</th></tr></thead>
+            <tbody id="qc-body"></tbody>
+          </table>
+        </div>
+        <p id="qc-empty" class="empty hidden">Belum ada data QC.</p>
+      </div>
+      <p class="muted small-text legend">P = dokumen masuk QC · M = tanggal M · G = kembali ke gudang · LT = lead time hari kerja P s.d. G (outstanding: P s.d. hari ini)</p>
+    </section>
 
-  <div id="app">
-    <div class="card">
-      <h2><span class="step">1</span>Kriteria Rating</h2>
-      <div class="grid-settings">
-        <div class="field"><label>Batas bawah Rating A (%)</label><input type="number" id="thA" step="0.1"></div>
-        <div class="field"><label>Batas bawah Rating B1 (%)</label><input type="number" id="thB1" step="0.1"></div>
-        <div class="field"><label>Batas bawah Rating B2 (%)</label><input type="number" id="thB2" step="0.1"></div>
-        <div class="field"><label>Ambang justifikasi rating (%)</label><input type="number" id="thJustify" step="0.1"></div>
+
+
+    <!-- POK -->
+    <section id="view-pok" class="view hidden">
+      <div class="page-head">
+        <div>
+          <h1>POK – sampel ke Lab</h1>
+          <p class="muted small-text">Setiap POK otomatis terhubung ke QC bidang Chemical / Karung dengan No. PO yang sama (dan No. QC bila diisi). POK boleh dibuat lebih dulu: begitu TU menginput/mengimpor QC dengan No. PO tersebut, POK langsung tersambung dan status POK tercatat di riwayat progres QC.</p>
+        </div>
+        <div class="actions"><button class="btn primary writer-only" id="btn-add-pok">+ POK</button></div>
       </div>
-      <div class="legend">
-        <span style="background:var(--rA-bg);color:var(--rA);"><span class="dot" style="background:var(--rA);"></span>A: ≥ nilai A</span>
-        <span style="background:var(--rB1-bg);color:var(--rB1);"><span class="dot" style="background:var(--rB1);"></span>B1: nilai B1 – A</span>
-        <span style="background:var(--rB2-bg);color:var(--rB2);"><span class="dot" style="background:var(--rB2);"></span>B2: nilai B2 – B1</span>
-        <span style="background:var(--rC-bg);color:var(--rC);"><span class="dot" style="background:var(--rC);"></span>C: 0 – nilai B2</span>
-        <span style="background:var(--rNT-bg);color:var(--rNT);"><span class="dot" style="background:var(--rNT);"></span>NT: tidak ada data</span>
+      <div class="filters pok-filters">
+        <input id="pf-q" placeholder="Cari No. POK, No. PO, No. QC, sampel">
+        <select id="pf-status"><option value="">Semua status</option><option>Dikirim ke Lab</option><option>Hasil keluar</option><option>Batal</option></select>
+        <select id="pf-link"><option value="">Semua</option><option value="menunggu">Menunggu dokumen QC</option><option value="terhubung">Sudah terhubung ke QC</option></select>
       </div>
-      <div class="btn-row">
-        <button class="btn secondary" id="saveThresholdsBtn">Simpan Kriteria</button>
-        <button class="btn secondary" id="recomputeBtn">Hitung Ulang Semua Data dengan Kriteria Ini</button>
+      <div class="card flush"><div class="table-wrap">
+        <table class="table"><thead><tr><th class="no">No</th><th>No. POK</th><th>Tanggal</th><th>No. PO</th><th>Sampel / material</th><th>Lab</th><th>Status</th><th>Hasil</th><th>Terhubung ke QC</th></tr></thead><tbody id="pok-body"></tbody></table>
+      </div><p id="pok-empty" class="empty hidden">Belum ada POK.</p></div>
+    </section>
+
+    <!-- Report -->
+    <section id="view-report" class="view hidden">
+      <div class="page-head">
+        <div>
+          <h1 id="rp-title">Report</h1>
+          <p class="muted" id="rp-range"></p>
+        </div>
+        <div class="actions no-print">
+          <div class="seg" role="tablist">
+            <button type="button" class="seg-btn active" data-period="week">Mingguan</button>
+            <button type="button" class="seg-btn" data-period="month">Bulanan</button>
+          </div>
+          <button class="btn" id="rp-prev" title="Periode sebelumnya">‹</button>
+          <input type="date" id="rp-date" title="Pilih tanggal di dalam periode">
+          <button class="btn" id="rp-next" title="Periode berikutnya">›</button>
+          <select id="rp-bidang"><option value="">Semua bidang</option></select>
+          <button class="btn" id="rp-csv">Export CSV</button>
+          <button class="btn primary" id="rp-print">Cetak / PDF</button>
+        </div>
       </div>
-      <div class="summary-note">Kriteria ini berlaku untuk seluruh Row di pabrik yang sedang dipilih. Data yang sudah pernah diupload <b>tidak otomatis</b> ikut berubah kalau kriteria diganti — klik "Hitung Ulang" untuk menerapkan kriteria terbaru ke semua data yang sudah ada (tanpa perlu upload ulang file).</div>
+      <div class="print-only print-head"><strong>Laporan QC Material &amp; Incoming Inspection</strong> · <span id="rp-unit"></span></div>
+      <div class="tiles">
+        <div class="tile"><span class="label">QC masuk (P)</span><span class="value" id="rp-masuk">–</span></div>
+        <div class="tile"><span class="label">QC selesai (G)</span><span class="value" id="rp-selesai">–</span><span class="sub" id="rp-selesai-sub"></span></div>
+        <div class="tile green"><span class="label">Tepat waktu (≤ <span class="y-max"></span> hari kerja)</span><span class="value" id="rp-pct">–</span><span class="sub" id="rp-pct-sub"></span></div>
+        <div class="tile"><span class="label">Rata² lead time</span><span class="value" id="rp-avg">–</span><span class="sub" id="rp-avg-sub"></span></div>
+        <div class="tile red"><span class="label">QC Outstanding akhir periode</span><span class="value" id="rp-out">–</span><span class="sub" id="rp-out-sub"></span></div>
+      </div>
+      <div class="card">
+        <h2>Rekap per bidang</h2>
+        <div class="table-wrap"><table class="table wrap-head">
+          <thead><tr><th>Bidang</th><th class="num">Masuk</th><th class="num">Selesai</th><th class="num">Tepat waktu</th><th class="num">Terlambat</th><th class="num">% tepat</th><th class="num">Rata² LT</th><th class="num">Tolak</th><th class="num">Dikembalikan</th><th class="num">Outstanding</th><th class="num">H / K / M</th><th class="num">Belum update kendala</th></tr></thead>
+          <tbody id="rp-bidang-body"></tbody>
+        </table></div>
+      </div>
+      <div class="grid2 rp-charts">
+        <div class="card"><h2>QC masuk vs selesai</h2><p class="muted small-text" id="rp-trend-label"></p><div id="rp-chart-count" class="chart"></div></div>
+        <div class="card"><h2>% tepat waktu</h2><p class="muted small-text">Persentase QC selesai dengan lead time ≤ <span class="y-max"></span> hari kerja, per periode.</p><div id="rp-chart-pct" class="chart"></div></div>
+      </div>
+      <div class="card">
+        <h2>QC selesai terlambat (&gt; <span class="y-max"></span> hari kerja)</h2>
+        <div class="table-wrap"><table class="table"><thead><tr><th class="no">No</th><th>QC</th><th>Nama barang</th><th>Vendor</th><th>Bidang</th><th>P</th><th>G</th><th class="num">LT</th><th>TE/TO</th><th>Kendala</th></tr></thead><tbody id="rp-late-body"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>QC Outstanding merah per akhir periode</h2>
+        <div class="table-wrap"><table class="table"><thead><tr><th class="no">No</th><th>QC</th><th>Nama barang</th><th>Vendor</th><th>Bidang</th><th>P</th><th class="num">LT</th><th>Kendala / progres terakhir</th></tr></thead><tbody id="rp-red-body"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>QC ditolak &amp; diterima sebagian</h2>
+        <div class="table-wrap"><table class="table"><thead><tr><th class="no">No</th><th>QC</th><th>Nama barang</th><th>Vendor</th><th>Bidang</th><th>G</th><th>TE/TO</th><th>Rincian hasil</th></tr></thead><tbody id="rp-tolak-body"></tbody></table></div>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <!-- Laporan QC: daftar -->
+    <section id="view-laporan" class="view hidden">
+      <div class="page-head">
+        <div><h1>Laporan QC</h1><p class="muted">QC yang masih outstanding di register. QC yang sudah diberi TE/TO oleh TU otomatis dianggap selesai.</p></div>
+      </div>
+      <div class="filters">
+        <input id="lf-q" placeholder="Cari no. QC, PO, GR, vendor, nama barang, mat. code">
+        <select id="lf-status"><option value="aktif">Outstanding &amp; draf</option><option value="belum">Outstanding</option><option value="draf">Draf</option><option value="menunggu_lab">Menunggu lab</option><option value="final">Final (belum ditutup TU)</option></select>
+        <select id="lf-bidang"></select>
+      </div>
+      <div class="card flush">
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th class="no">No</th><th>No. QC</th><th>PO / vendor</th><th>Barang</th><th>Bidang</th><th>P</th><th>Status laporan</th><th>Rekomendasi</th><th>TE/TO register</th></tr></thead>
+          <tbody id="lap-body"></tbody>
+        </table></div>
+        <p id="lap-empty" class="empty hidden">Tidak ada QC pada filter ini.</p>
+      </div>
+    </section>
+
+    <!-- Laporan QC: lembar kerja -->
+    <section id="view-lapedit" class="view hidden">
+      <div class="lap-bar">
+        <a href="#laporan" class="btn ghost small">← Daftar laporan</a>
+        <h1 id="le-title">Laporan QC</h1>
+        <span id="le-status"></span>
+        <span class="spacer"></span>
+        <span id="le-dirty" class="muted small-text hidden">Belum disimpan</span>
+        <button class="btn ghost le-edit hidden" id="le-reset" title="Hapus isi laporan (uji coba / salah buat), status kembali Outstanding">Reset laporan</button>
+        <button class="btn" id="le-print">Cetak</button>
+        <button class="btn le-edit" id="le-final">Finalkan</button>
+        <button class="btn le-edit hidden" id="le-buka">Buka kembali</button>
+        <button class="btn primary le-edit" id="le-save">Simpan</button>
+      </div>
+      <p class="error" id="le-error"></p>
+      <div class="card le-head" id="le-head"></div>
+
+      <div class="le-section-head">
+        <h2>Barang &amp; pemeriksaan</h2>
+        <div class="actions le-edit">
+          <button class="btn" id="le-foto-po" title="Ambil / unggah foto halaman PO">📷 Foto PO</button>
+          <button class="btn" id="le-dari-reg" title="Salin rincian barang dari register TU sebagai awal">Salin dari register</button>
+          <form id="le-add-form" class="inline-add"><input id="le-add-mat" placeholder="Mat. Code" inputmode="numeric"><button class="btn">+ Item</button></form>
+        </div>
+      </div>
+      <div id="le-foto-gal" class="foto-gal hidden"></div>
+      <div id="le-items"></div>
+      <p id="le-items-empty" class="empty card hidden">Belum ada item. Mulai dengan <b>Foto PO</b>, <b>Salin dari register</b>, atau ketik Mat. Code lalu <b>+ Item</b>.</p>
+
+      <div class="card le-fb">
+        <div class="le-section-head" style="margin:0 0 8px"><h2>Foto barang <span class="muted small-text">(lampiran laporan, hal. 3 dst. · maks. 4 foto per halaman)</span></h2>
+          <button class="btn" id="le-fb-add">📷 Tambah foto barang</button></div>
+        <div id="le-fb-gal" class="foto-gal fb"></div>
+      </div>
+      <div class="card le-rek" id="le-rek"></div>
+
+      <div class="grid2" style="margin-top:14px">
+        <div class="card">
+          <div class="le-section-head" style="margin:0 0 8px"><h2>Hasil lab &amp; lampiran</h2><button class="btn small le-edit" id="le-add-lab">+ Laporan lab / CoA</button></div>
+          <p class="muted small-text">Laporan Analisa Lab (POK), Analisa komposisi material, atau CoA vendor. File-nya dilampirkan; daftar Lampiran di laporan terisi otomatis.</p>
+          <div id="le-labs"></div>
+          <label>Lampiran lain (satu per baris)<textarea id="le-lampiran" rows="2" class="le-in"></textarea></label>
+        </div>
+        <div class="card">
+          <h2>Isian halaman 1</h2>
+          <div class="form-grid">
+            <label>Tgl penerimaan / kedatangan barang<input type="date" id="le-tgl" class="le-in"></label>
+            <span></span>
+            <label class="span2">Distribusi<textarea id="le-distribusi" rows="2" class="le-in"></textarea></label>
+            <label class="span2">Keterangan / catatan<textarea id="le-catatan" rows="3" class="le-in"></textarea></label>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="le-file-foto" accept="image/*" multiple class="hidden">
+      <input type="file" id="le-file-lab" accept="application/pdf,image/*" class="hidden">
+    </section>
+
+    <section id="view-admin" class="view hidden">
+      <div class="page-head"><h1>Admin</h1></div>
+      <div class="grid2" style="margin-bottom:14px">
+        <div class="card">
+          <h2>Pengaturan laporan QC</h2>
+          <form id="set-form" class="form-grid">
+            <label>Diperiksa oleh (nama)<input name="diperiksa_nama"></label>
+            <label>Badge<input name="diperiksa_badge"></label>
+            <label>Disetujui oleh (nama)<input name="disetujui_nama"></label>
+            <label>Badge<input name="disetujui_badge"></label>
+            <label class="span2">Distribusi default<textarea name="distribusi_default" rows="2"></textarea></label>
+            <label class="check span2"><input type="checkbox" name="ocr_enabled" value="1"> Aktifkan baca foto PO / CoA (uji coba) <span class="muted small-text" id="ocr-note"></span></label>
+            <button class="btn primary span2" type="submit">Simpan pengaturan</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Pustaka Mat. Code</h2>
+          <p class="muted small-text">Spesifikasi PO per Mat. Code, tersimpan dari laporan. Saat Mat. Code diketik di laporan, spesifikasinya terisi otomatis.</p>
+          <input id="ml-q" placeholder="Cari Mat. Code / nama barang" style="margin:6px 0 8px">
+          <div class="table-wrap" style="max-height:340px;overflow:auto"><table class="table"><thead><tr><th>Mat. Code</th><th>Nama</th><th class="num">Spek</th><th>Sumber</th><th></th></tr></thead><tbody id="ml-body"></tbody></table></div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="card admin-users">
+          <h2>Pengguna</h2>
+          <div class="table-wrap"><table class="table"><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Bidang</th><th>Status</th><th></th></tr></thead><tbody id="user-body"></tbody></table></div>
+          <h3>Tambah pengguna</h3>
+          <form id="user-form" class="form-grid">
+            <label>Nama<input name="name" required></label>
+            <label>Badge<input name="badge"></label>
+            <label>Username<input name="username" required></label>
+            <label>Peran<select name="role" id="uf-role"><option value="petugas">Petugas QC</option><option value="tu">TU QC (inputter)</option><option value="admin">Admin</option><option value="viewer">Viewer (lihat saja)</option></select></label>
+            <div id="uf-bidang" class="span2"><span class="muted small-text">Bidang (boleh lebih dari satu)</span><div class="u-bidang" id="uf-bidang-list"></div></div>
+            <label>Password awal (min. 8 karakter)<input name="password" type="text" required minlength="8"></label>
+            <button class="btn primary span2" type="submit">Simpan pengguna</button>
+          </form>
+        </div>
+        <div class="card">
+          <h2>Pindah bidang massal</h2>
+          <p class="muted small-text">Memindahkan semua QC dari satu bidang ke bidang lain. Riwayat progres, POK, dan status tetap utuh. Dibatalkan otomatis bila ada No. QC yang bentrok di bidang tujuan.</p>
+          <form id="pb-form" class="form-grid">
+            <label>Dari bidang<select id="pb-dari"></select></label>
+            <label>Ke bidang<select id="pb-ke" class="bidang-select"></select></label>
+            <button class="btn span2" type="submit">Pindahkan semua QC</button>
+          </form>
+          <h2 style="margin-top:22px">Hapus data QC per bidang</h2>
+          <p class="muted small-text">Untuk membersihkan data sebelum impor ulang. Semua QC bidang terpilih beserta rincian barang dan riwayat progresnya terhapus permanen.</p>
+          <form id="hb-form" class="form-grid">
+            <label>Bidang<select id="hb-bidang"></select></label>
+            <label><span>Ketik <strong>HAPUS</strong> untuk konfirmasi</span><input id="hb-konfirmasi" autocomplete="off"></label>
+            <button class="btn danger span2" type="submit">Hapus semua QC bidang ini</button>
+          </form>
+          <h2 style="margin-top:22px">Hari libur</h2>
+          <p class="muted small-text">Tanggal di sini tidak dihitung sebagai hari kerja (selain Sabtu–Minggu).</p>
+          <table class="table"><thead><tr><th>Tanggal</th><th>Keterangan</th><th></th></tr></thead><tbody id="hol-body"></tbody></table>
+          <form id="hol-form" class="form-grid">
+            <label>Tanggal<input name="tanggal" type="date" required></label>
+            <label>Keterangan<input name="keterangan" required></label>
+            <button class="btn primary span2" type="submit">Tambah hari libur</button>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal QC -->
+<dialog id="qc-dialog" class="wide">
+  <form id="qc-form" method="dialog">
+    <h2 id="qc-dialog-title">QC masuk</h2>
+    <div class="form-grid g4">
+      <label>Jenis<select name="jenis"><option value="WH">Warehouse (WH)</option><option value="DC">Direct Charge (DC)</option></select></label>
+      <label><span>No. QC <span class="muted" id="qc-no-hint"></span></span><input name="no_qc" placeholder="otomatis"></label>
+      <label>Bidang<select name="bidang" class="bidang-select" required></select></label>
+      <label>Petugas<select name="petugas_id" id="qc-petugas"></select></label>
+      <label>No. GR<input name="no_gr"></label>
+      <label>No. PO<input name="po_no"></label>
+      <label>No. PR<input name="no_pr"></label>
+      <label>POK (manual)<input name="pok" placeholder="mis. 1833"></label>
+      <label class="span2">Vendor<input name="vendor"></label>
+      <label class="span2">Lokasi<input name="lokasi" placeholder="Gudang / area"></label>
+      <div class="span4 pok-linked hidden" id="qc-pok-linked"></div>
+      <div class="span4 lap-link hidden" id="qc-lap-link"></div>
     </div>
 
-    <div class="card">
-      <h2><span class="step">2</span>Setup Row &amp; Riser</h2>
-      <div class="grid-settings" style="margin-bottom:14px;">
-        <div class="field"><label>Row</label><input type="text" id="setupRowLabel" placeholder="misal: A"></div>
-        <div class="field"><label>Jumlah tube</label><input type="number" id="setupTotalTubes" min="0" step="1" placeholder="misal: 48"></div>
-        <div class="field">
-          <label>Arah tube No. 1 (mata angin)</label>
-          <select id="setupTube1Dir">
-            <option value="W">Barat</option>
-            <option value="E">Timur</option>
-            <option value="N">Utara</option>
-            <option value="S">Selatan</option>
-          </select>
-        </div>
-      </div>
-      <label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;">
-        <input type="checkbox" id="setupHasRiser"> Row ini punya tube Riser
-      </label>
-      <div id="setupRiserPosWrap" style="display:none;margin-top:10px;max-width:260px;">
-        <div class="field"><label>Posisi riser (setelah tube ke-)</label><input type="number" id="setupRiserPos" min="0" step="1"></div>
-      </div>
-      <div class="btn-row">
-        <button class="btn" id="saveRowSetupBtn">Simpan Row</button>
-        <button class="btn secondary" id="clearRowSetupBtn">Form Baru / Batal Edit</button>
-      </div>
-      <div class="summary-note" id="rowSetupHint">Belum ada Row yang disiapkan.</div>
-      <div class="table-wrap" style="max-height:none;margin-top:14px;"><table id="rowSetupTable"></table></div>
+    <div class="lines-head"><h3>Rincian barang</h3><button type="button" class="btn small inputter-only" id="btn-add-line">+ Baris</button></div>
+    <div class="table-wrap">
+      <table class="table lines-table">
+        <thead><tr><th style="width:105px">Mat. Code</th><th>Nama barang</th><th style="width:70px">Qty</th><th style="width:62px">UOM</th><th style="width:130px">Hasil item</th><th style="width:72px">Diterima</th><th style="width:72px">Ditolak</th><th style="width:34px"></th></tr></thead>
+        <tbody id="lines-body"></tbody>
+      </table>
+    </div>
+    <p class="muted small-text" id="lines-kesimpulan"></p>
+
+    <div class="form-grid g4">
+      <label>P (dok. masuk QC)<input name="tgl_masuk" type="date" required></label>
+      <label>M<input name="tgl_m" type="date"></label>
+      <label>G (kembali ke gudang)<input name="tgl_keluar" type="date"></label>
+      <div class="live-status" id="qc-live"></div>
+      <label>Penyerahan<select name="penyerahan"><option value="">–</option><option>Final</option><option>Partial</option></select></label>
+      <label>TE/TO<select name="hasil"><option value="">–</option><option>Terima</option><option>Terima Sebagian</option><option>Tolak</option><option value="Dikembalikan">Dikembalikan (dok. kurang)</option><option value="Batal">Batal (salah register)</option></select></label>
+      <label class="span2">Keterangan<input name="catatan"></label>
+      <label class="span4" id="qc-kendala-wrap"><span>Kendala <span class="muted">(wajib sebelum QC merah ditutup)</span></span><textarea name="kendala" rows="2"></textarea></label>
     </div>
 
-    <div class="card">
-      <h2><span class="step">3</span>Upload File Tube</h2>
-      <div class="tabs" id="uploadModeTabs" style="margin-bottom:16px;">
-        <div class="tab active" data-mode="single">Upload Satu-satu</div>
-        <div class="tab" data-mode="bulk">Upload Sekaligus (per Sisi)</div>
+    <div id="qc-holds" class="holds-box hidden"></div>
+    <div id="qc-progress" class="progress hidden">
+      <h3>Progres &amp; kendala <span class="muted small-text">(diisi petugas QC atau TU)</span></h3>
+      <div id="qc-progress-add" class="progress-add">
+        <textarea id="qc-progress-text" rows="2" placeholder="Contoh: Sampel sudah dikirim ke Lab (POK 1833), menunggu hasil analisa"></textarea>
+        <button class="btn primary" type="button" id="btn-progress">Kirim update</button>
       </div>
-
-      <div id="singleUploadMode">
-        <div class="grid-settings" style="margin-bottom:14px;max-width:340px;">
-          <div class="field"><label>Row</label><select id="rowSelect"></select></div>
-          <div class="field" id="tubeNoField"><label>No Tube</label><input type="number" id="tubeNoInput" placeholder="misal: 1"></div>
-        </div>
-        <label style="display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;margin-bottom:14px;">
-          <input type="checkbox" id="isRiserInput"> Ini untuk tube Riser (No Tube diabaikan)
-        </label>
-        <div class="summary-note" style="margin-top:-6px;margin-bottom:14px;">Isi salah satu kotak saja, dua-duanya sekaligus, atau kosongkan yang tidak ada datanya — lalu klik Submit satu kali.</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-          <div>
-            <div class="dropzone" id="dropzoneN">
-              <div><strong id="dropzoneNLabel">Klik untuk pilih file — Sisi Utara</strong></div>
-              <div style="margin-top:4px;font-size:12px;">.txt/.csv hasil OmniPC</div>
-            </div>
-            <input type="file" id="fileInputN" accept=".txt,.csv">
-            <div class="upload-status" id="pendingFileStatusN"></div>
-          </div>
-          <div>
-            <div class="dropzone" id="dropzoneS">
-              <div><strong id="dropzoneSLabel">Klik untuk pilih file — Sisi Selatan</strong></div>
-              <div style="margin-top:4px;font-size:12px;">.txt/.csv hasil OmniPC</div>
-            </div>
-            <input type="file" id="fileInputS" accept=".txt,.csv">
-            <div class="upload-status" id="pendingFileStatusS"></div>
-          </div>
-        </div>
-        <div class="btn-row"><button class="btn" id="submitBtn" disabled>Submit / Tambah ke Tabel</button></div>
-        <div class="upload-status" id="uploadStatus"></div>
-      </div>
-
-      <div id="bulkUploadMode" style="display:none;">
-        <div class="summary-note" style="margin-top:0;margin-bottom:14px;">Row &amp; No Tube dibaca otomatis dari tiap file (metadata/nama file) — pastikan Row tujuannya sudah disiapkan di Langkah 2. Mode ini khusus tube bernomor biasa (bukan Riser — upload Riser tetap lewat tab "Satu-satu").</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
-          <div>
-            <div class="dropzone" id="bulkDropzoneN">
-              <div><strong id="bulkDropzoneNLabel">Klik / drop banyak file — Sisi Utara</strong></div>
-              <div style="margin-top:4px;font-size:12px;">Bisa pilih banyak file .txt/.csv sekaligus</div>
-            </div>
-            <input type="file" id="bulkFileInputN" accept=".txt,.csv" multiple style="display:none;">
-          </div>
-          <div>
-            <div class="dropzone" id="bulkDropzoneS">
-              <div><strong id="bulkDropzoneSLabel">Klik / drop banyak file — Sisi Selatan</strong></div>
-              <div style="margin-top:4px;font-size:12px;">Bisa pilih banyak file .txt/.csv sekaligus</div>
-            </div>
-            <input type="file" id="bulkFileInputS" accept=".txt,.csv" multiple style="display:none;">
-          </div>
-        </div>
-        <div class="table-wrap" id="bulkFileListWrap" style="max-height:340px;margin-top:14px;display:none;"><table id="bulkFileListTable"></table></div>
-        <div class="btn-row">
-          <button class="btn" id="bulkSubmitBtn" disabled>Submit Semua</button>
-          <button class="btn secondary" id="bulkClearBtn" style="display:none;">Kosongkan Daftar</button>
-        </div>
-        <div class="upload-status" id="bulkUploadStatus"></div>
-      </div>
+      <ul id="qc-progress-list" class="timeline"></ul>
     </div>
-
-    <div id="resultsSection" style="display:none;">
-      <div class="card">
-        <h2><span class="step">4</span>Result Table per Row</h2>
-        <div class="tabs" id="tabs"></div>
-        <div class="tabs" id="tableSideTabs" style="margin-bottom:14px;"></div>
-        <div class="stat-cards" id="statCards"></div>
-        <div class="table-wrap"><table id="detailTable"></table></div>
-      </div>
-
-      <div class="card">
-        <h2><span class="step">5</span>Visualisasi Hasil Pemeriksaan Tube</h2>
-        <div class="tabs" id="sideTabs" style="margin-bottom:14px;"></div>
-        <div id="captureArea" style="background:#fff;padding:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;flex-wrap:wrap;gap:6px;">
-            <div style="font-weight:700;font-size:14px;color:var(--ink);">Tube Display Condition</div>
-            <div id="captureSubtitle" style="font-size:12.5px;color:var(--muted);"></div>
-          </div>
-          <div class="visual-wrap">
-            <div id="visualScrollWrapper" style="flex:0 1 auto;min-width:0;max-width:100%;">
-              <div class="visual-scroll" id="visualScroll"></div>
-              <div class="visual-dir-row" id="visualDirRow"></div>
-            </div>
-            <div class="visual-legend">
-              <canvas id="legendCanvas" width="26" height="330"></canvas>
-              <div class="visual-legend-labels">
-                <span>100</span><span>90</span><span>80</span><span>70</span><span>60</span>
-                <span>50</span><span>40</span><span>30</span><span>20</span><span>10</span><span>0 %</span>
-              </div>
-              <div class="visual-legend-caption">Persentase Ketinggian Amplitudo</div>
-            </div>
-          </div>
-        </div>
-        <div class="btn-row">
-          <button class="btn secondary" id="downloadVisualBtn">Download Gambar</button>
-          <button class="btn secondary" id="toggleIsoBtn">Tampilkan Isometrik View</button>
-          <button class="btn secondary" id="addToReportBtn">+ Tambah Tampilan Ini ke Laporan</button>
-        </div>
-        <div id="isoWrap" style="display:none;margin-top:16px;overflow-x:auto;padding:40px 20px;background:#f5f7fa;border-radius:8px;">
-          <div id="isoScene" class="iso-scene"></div>
-        </div>
-        <div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:18px;align-items:flex-start;">
-          <div>
-            <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;font-weight:600;">Distribusi Rating (Row ini)</div>
-            <canvas id="donutCanvas" width="180" height="180"></canvas>
-          </div>
-          <div id="donutLegend" style="display:flex;flex-direction:column;gap:6px;justify-content:center;"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2><span class="step">6</span>Rekapitulasi Keseluruhan</h2>
-        <div class="table-wrap" style="max-height:none;"><table id="summaryTable"></table></div>
-      </div>
-
-      <div class="card">
-        <h2><span class="step">7</span>Tube Mapping Keseluruhan (Tampak Atas)</h2>
-        <div class="summary-note" style="margin-top:0;">Tiap kolom = urutan posisi tube (termasuk Riser, ditandai "R" di header — tidak ikut penomoran). Tiap baris = Row. Badge warna = Rating Total (gabungan Utara+Selatan, ambil yang terburuk).</div>
-        <div id="mappingCaptureArea" style="background:#fff;padding:12px;margin-top:10px;">
-          <div style="display:flex;flex-direction:column;gap:2px;margin-bottom:10px;">
-            <div id="mappingTitle" style="font-weight:700;font-size:14px;">Tube Mapping</div>
-            <div id="mappingDirNote" style="font-size:12.5px;color:var(--muted);font-weight:600;"></div>
-          </div>
-          <div class="table-wrap" style="max-height:none;"><table id="tubeMappingTable" class="mapping-table"></table></div>
-          <div id="mappingCountsSummary" style="display:flex;gap:22px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);"></div>
-        </div>
-        <div class="btn-row"><button class="btn secondary" id="downloadMappingBtn">Download Gambar</button></div>
-      </div>
-
-      <div class="card">
-        <h2><span class="step">8</span>Generate Report</h2>
-        <div class="summary-note" style="font-weight:600;margin-top:0;">Header Laporan (tampil di tiap halaman isi)</div>
-        <div class="field" style="max-width:260px;">
-          <label>Logo Perusahaan</label>
-          <div id="logoPreviewWrap" style="display:none;align-items:center;gap:10px;margin-bottom:8px;">
-            <img id="logoPreview" style="height:50px;border:1px solid var(--line);border-radius:6px;">
-            <button class="btn secondary" id="removeLogoBtn" type="button" style="padding:5px 12px;font-size:12px;">Hapus Logo</button>
-          </div>
-          <input type="file" id="logoInput" accept="image/*">
-        </div>
-        <div class="grid-settings" style="margin-top:14px;">
-          <div class="field"><label>Nama Perusahaan/Pabrik</label><input type="text" id="rptCompany" placeholder="misal: PUSRI"></div>
-          <div class="field"><label>Departemen</label><input type="text" id="rptDept" placeholder="misal: DEPARTEMEN INSPEKSI TEKNIK II"></div>
-          <div class="field"><label>Kelompok</label><input type="text" id="rptGroup" placeholder="misal: KELOMPOK INSPEKSI TEKNIK KHUSUS"></div>
-        </div>
-        <div class="grid-settings" style="margin-top:14px;">
-          <div class="field"><label>Judul Laporan</label><input type="text" id="rptTitle" placeholder="misal: FINAL REPORT"></div>
-          <div class="field"><label>Sub-judul</label><input type="text" id="rptSubtitle" placeholder="misal: PEMERIKSAAN ULTRASONIC ATENUASI"></div>
-          <div class="field"><label>Nama Proyek</label><input type="text" id="rptProject" placeholder="misal: TA-PUSRI IIB 2026"></div>
-        </div>
-        <div class="grid-settings" style="margin-top:14px;">
-          <div class="field"><label>No. Laporan</label><input type="text" id="rptNo" placeholder="misal: 01/UAM/IV-IT2/2026"></div>
-          <div class="field"><label>Tanggal</label><input type="text" id="rptDate" placeholder="misal: September 2026"></div>
-        </div>
-        <div class="field" style="margin-top:14px;"><label>Distribusi (satu baris per tujuan)</label><textarea id="rptDistribusi" rows="3" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13.5px;"></textarea></div>
-
-        <div class="summary-note" style="font-weight:600;margin-top:20px;">Narasi Laporan</div>
-        <div class="field" style="margin-top:10px;"><label>Latar Belakang</label><textarea id="rptLatar" rows="4" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13.5px;"></textarea></div>
-        <div class="field" style="margin-top:14px;"><label>Metode Pemeriksaan</label><textarea id="rptMetode" rows="4" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13.5px;"></textarea></div>
-
-        <div class="summary-note" style="font-weight:600;margin-top:20px;">Data dan Spesifikasi Alat yang Diperiksa</div>
-        <div class="grid-settings" style="margin-top:10px;">
-          <div class="field"><label>Tube Material</label><input type="text" id="rptTubeMaterial" placeholder="misal: Manaurite XM"></div>
-          <div class="field"><label>ID / OD</label><input type="text" id="rptTubeIdOd" placeholder="misal: 127 mm / 145 mm"></div>
-          <div class="field"><label>Thickness</label><input type="text" id="rptTubeThickness" placeholder="misal: 9 mm"></div>
-          <div class="field"><label>Length</label><input type="text" id="rptTubeLength" placeholder="misal: 10570 mm"></div>
-          <div class="field"><label>Tube Qty</label><input type="text" id="rptTubeQty" placeholder="misal: 288 ea / 48 tube x 6 rows"></div>
-        </div>
-
-        <div class="summary-note" style="font-weight:600;margin-top:20px;">Kesimpulan &amp; Saran</div>
-        <div class="field" style="margin-top:10px;"><label>Kesimpulan</label><textarea id="rptKesimpulan" rows="4" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13.5px;"></textarea></div>
-        <div class="field" style="margin-top:14px;"><label>Saran</label><textarea id="rptSaran" rows="4" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit;font-size:13.5px;"></textarea></div>
-        <div class="btn-row"><button class="btn secondary" id="saveReportMetaBtn">Simpan Draft</button></div>
-
-        <div class="summary-note" style="margin-top:22px;font-weight:600;">Gambar Tube Display Condition (lampiran, halaman landscape di akhir laporan)</div>
-        <div id="reportImagesList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
-
-        <div class="summary-note" style="margin-top:22px;font-weight:600;">Dokumentasi Pemeriksaan (foto — kalibrasi, pemeriksaan, dsb)</div>
-        <div class="dropzone" id="docPhotoDropzone" style="margin-top:8px;">
-          <div><strong>Klik untuk pilih foto</strong> atau drag &amp; drop (bisa banyak sekaligus)</div>
-        </div>
-        <input type="file" id="docPhotoInput" accept="image/*" multiple style="display:none;">
-        <div id="docPhotosList" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;"></div>
-
-        <div class="btn-row">
-          <button class="btn" id="generatePdfBtn">Generate PDF</button>
-          <button class="btn secondary" id="generateWordBtn">Generate Word (.doc)</button>
-        </div>
-      </div>
+    <p id="qc-error" class="error"></p>
+    <div class="dialog-actions">
+      <button class="btn danger" type="button" id="btn-delete">Hapus</button>
+      <span class="spacer"></span>
+      <button class="btn" type="button" id="btn-transmittal" title="Cetak Document Transmittal (A4) dari isian form ini">🖨 Print transmittal</button>
+      <button class="btn" value="cancel" formnovalidate>Tutup</button>
+      <button class="btn primary" id="qc-save" value="save">Simpan</button>
     </div>
+  </form>
+</dialog>
 
-    <div class="card" id="emptyRowsCard">
-      <div class="empty-hint">Belum ada Row/tube di pabrik ini. Siapkan Row di Langkah 2, lalu upload file tube di Langkah 3.</div>
+<dialog id="pw-dialog">
+  <form id="pw-form" method="dialog">
+    <h2>Ganti password</h2>
+    <label>Password lama<input name="old_password" type="password" required></label>
+    <label>Password baru (min. 8 karakter)<input name="new_password" type="password" required minlength="8"></label>
+    <p id="pw-error" class="error"></p>
+    <div class="dialog-actions"><span class="spacer"></span><button class="btn" value="cancel" formnovalidate>Batal</button><button class="btn primary" value="save">Simpan</button></div>
+  </form>
+</dialog>
+
+<dialog id="imp-dialog" class="wide">
+  <form id="imp-form" method="dialog">
+    <h2>Impor catatan QC dari Excel TU</h2>
+    <p class="muted small-text">Format catatan TU saat ini langsung bisa dipakai: bagian WAREHOUSE (WH) dan DIRECT CHARGE (DC), kolom No. QC, No. GR, No. PO, No. PR, Mat.Code, Nama Barang, Qty, UOM, Vendor, P, M, G, Penyerahan, TE/TO, POK, Keterangan. Baris rincian barang tanpa No. QC otomatis digabung ke QC di atasnya. Semua sheet dibaca; bidang diambil dari baris "Petugas QC : nama" bila cocok dengan akun petugas, atau dari pilihan di bawah. QC yang sudah ada akan dilewati.</p>
+    <div class="form-grid">
+      <label>Bidang bila tidak terdeteksi<select id="imp-bidang" class="bidang-select"></select></label>
+      <label>Tahun data (untuk tanggal tanpa tahun)<input id="imp-tahun" type="number" min="2000" max="2100"></label>
     </div>
-  </div>
-
-</main>
-
-<footer>Data tersimpan di database (Supabase) — bisa diakses lagi dari perangkat mana pun.</footer>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script>
-(function(){
-  const API = '/api';
-  let plants = [];
-  let currentPlant = null;
-  let rows = []; // [{id, label, total_tubes, has_riser, riser_position, tube1_direction}]
-  let activeRowId = null;
-  let activeSide = 'N';
-  let tableSide = 'both'; // 'N' | 'S' | 'both' — filter for the Result Table
-  let editingRowLabel = null; // which row's values are loaded into the Setup form
-  let isoVisible = false;
-  let reportImages = []; // [{label, dataUrl}] — captured tube-layout images for the PDF
-  let docPhotos = []; // [{name, dataUrl}] — Dokumentasi Pemeriksaan photos
-  let logoDataUrl = null; // company/plant logo for the report header (persisted per plant)
-  let lastVisualData = null; // cached render data, reused when toggling isometric view
-
-  const RATING_RANK = { A: 4, B1: 3, B2: 2, C: 1 }; // higher = better condition
-  function worseRating(r1, r2) {
-    const valid = [r1, r2].filter(r => RATING_RANK[r] !== undefined);
-    if (valid.length === 0) return 'NT';
-    if (valid.length === 1) return valid[0];
-    return RATING_RANK[valid[0]] <= RATING_RANK[valid[1]] ? valid[0] : valid[1];
-  }
-
-  // ---------- Compass helpers ----------
-  // DB side codes ('N'/'S') are just abstract "first/second scan side" —
-  // their real-world compass direction depends on which way tube No.1 points
-  // (set per row), since rows can run East-West, North-South, etc.
-  const DIR_DEG = { N: 0, E: 90, S: 180, W: 270 };
-  const DEG_DIR = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
-  const DIR_LABEL_ID = { N: 'Utara', E: 'Timur', S: 'Selatan', W: 'Barat' };
-  function addDeg(deg, delta) { return ((deg + delta) % 360 + 360) % 360; }
-  function sideActualDir(tube1Dir, dbSide) {
-    const offset = dbSide === 'N' ? 90 : 270;
-    return DEG_DIR[addDeg(DIR_DEG[tube1Dir] ?? 270, offset)];
-  }
-  function shouldReverse(tube1Dir, viewingActualDir) {
-    const leftDir = DEG_DIR[addDeg(DIR_DEG[viewingActualDir], 90)];
-    return tube1Dir !== leftDir;
-  }
-  let pendingFile = null;
-
-  const plantBar = document.getElementById('plantBar');
-  const plantSelect = document.getElementById('plantSelect');
-  const newPlantBtn = document.getElementById('newPlantBtn');
-  const noPlantCard = document.getElementById('noPlant');
-  const appEl = document.getElementById('app');
-  const emptyRowsCard = document.getElementById('emptyRowsCard');
-  const resultsSection = document.getElementById('resultsSection');
-
-  let authClient = null;
-  let authSession = null;
-
-  async function api(path, opts) {
-    opts = opts || {};
-    const headers = Object.assign({}, opts.headers || {});
-    if (authSession) headers['Authorization'] = 'Bearer ' + authSession.access_token;
-    const res = await fetch(API + path, Object.assign({}, opts, { headers }));
-    if (res.status === 401) {
-      showLogin('Sesi berakhir, silakan login lagi.');
-      throw new Error('Unauthorized');
-    }
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || res.statusText);
-    }
-    if (res.status === 204) return null;
-    return res.json();
-  }
-
-  function showLogin(errorMsg) {
-    document.getElementById('loginScreen').style.display = 'flex';
-    document.getElementById('mainHeader').style.display = 'none';
-    document.getElementById('mainContent').style.display = 'none';
-    document.getElementById('loginError').textContent = errorMsg || '';
-  }
-
-  function showApp() {
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('mainHeader').style.display = 'block';
-    document.getElementById('mainContent').style.display = 'block';
-    document.getElementById('loggedInAs').textContent = authSession && authSession.user ? authSession.user.email : '';
-  }
-
-  document.getElementById('loginBtn').addEventListener('click', async () => {
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    const errEl = document.getElementById('loginError');
-    if (!email || !password) { errEl.textContent = 'Isi email dan password dulu.'; return; }
-    errEl.textContent = 'Memproses...';
-    const { data, error } = await authClient.auth.signInWithPassword({ email, password });
-    if (error) { errEl.textContent = 'Login gagal: ' + error.message; return; }
-    authSession = data.session;
-    showApp();
-    await init();
-  });
-
-  document.getElementById('logoutBtn').addEventListener('click', async () => {
-    await authClient.auth.signOut();
-    authSession = null;
-    document.getElementById('loginEmail').value = '';
-    document.getElementById('loginPassword').value = '';
-    showLogin('');
-  });
-
-  async function bootstrapAuth() {
-    const cfg = await fetch('/config').then(r => r.json());
-    authClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-    const { data } = await authClient.auth.getSession();
-    authSession = data.session;
-    authClient.auth.onAuthStateChange((event, session) => {
-      authSession = session;
-      if (!session) showLogin('');
-    });
-    if (authSession) {
-      showApp();
-      await init();
-    } else {
-      showLogin('');
-    }
-  }
-
-  // ---------- Bootstrap ----------
-  async function init() {
-    plants = await api('/plants');
-    if (plants.length === 0) {
-      noPlantCard.style.display = 'block';
-      return;
-    }
-    plantBar.style.display = 'flex';
-    renderPlantSelect();
-    await selectPlant(plants[0].id);
-  }
-
-  function renderPlantSelect() {
-    plantSelect.innerHTML = plants.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-    plantSelect.value = currentPlant ? currentPlant.id : plants[0].id;
-  }
-
-  plantSelect.addEventListener('change', () => selectPlant(plantSelect.value));
-
-  newPlantBtn.addEventListener('click', async () => {
-    const name = prompt('Nama pabrik/reformer baru:');
-    if (!name || !name.trim()) return;
-    const plant = await api('/plants', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name.trim() }),
-    });
-    plants.push(plant);
-    renderPlantSelect();
-    plantSelect.value = plant.id;
-    await selectPlant(plant.id);
-  });
-
-  document.getElementById('deletePlantBtn').addEventListener('click', async () => {
-    if (!currentPlant) return;
-    const confirmName = prompt('Ini akan menghapus permanen pabrik "' + currentPlant.name + '" beserta seluruh Row dan data tube di dalamnya. Ketik ulang nama pabriknya untuk konfirmasi:');
-    if (confirmName !== currentPlant.name) {
-      if (confirmName !== null) alert('Nama tidak cocok, penghapusan dibatalkan.');
-      return;
-    }
-    await api('/plants/' + currentPlant.id, { method: 'DELETE' });
-    plants = plants.filter(p => p.id !== currentPlant.id);
-    if (plants.length === 0) {
-      currentPlant = null;
-      appEl.style.display = 'none';
-      plantBar.style.display = 'none';
-      noPlantCard.style.display = 'block';
-    } else {
-      renderPlantSelect();
-      await selectPlant(plants[0].id);
-    }
-  });
-
-  document.getElementById('createFirstPlantBtn').addEventListener('click', async () => {
-    const name = document.getElementById('firstPlantName').value.trim();
-    if (!name) return;
-    const plant = await api('/plants', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
-    });
-    plants = [plant];
-    noPlantCard.style.display = 'none';
-    plantBar.style.display = 'flex';
-    renderPlantSelect();
-    await selectPlant(plant.id);
-  });
-
-  async function selectPlant(id) {
-    currentPlant = plants.find(p => p.id === id);
-    appEl.style.display = 'block';
-    document.getElementById('thA').value = currentPlant.threshold_a;
-    document.getElementById('thB1').value = currentPlant.threshold_b1;
-    document.getElementById('thB2').value = currentPlant.threshold_b2;
-    document.getElementById('thJustify').value = currentPlant.threshold_justify;
-
-    const rm = currentPlant.report_meta || {};
-    logoDataUrl = rm.logo || null;
-    renderLogoPreview();
-    document.getElementById('rptCompany').value = rm.company || '';
-    document.getElementById('rptDept').value = rm.dept || '';
-    document.getElementById('rptGroup').value = rm.group || '';
-    document.getElementById('rptTitle').value = rm.title || '';
-    document.getElementById('rptSubtitle').value = rm.subtitle || '';
-    document.getElementById('rptProject').value = rm.project || '';
-    document.getElementById('rptNo').value = rm.reportNo || '';
-    document.getElementById('rptDate').value = rm.date || '';
-    document.getElementById('rptDistribusi').value = rm.distribusi || '';
-    document.getElementById('rptLatar').value = rm.latar || '';
-    document.getElementById('rptMetode').value = rm.metode || '';
-    document.getElementById('rptTubeMaterial').value = rm.tubeMaterial || '';
-    document.getElementById('rptTubeIdOd').value = rm.tubeIdOd || '';
-    document.getElementById('rptTubeThickness').value = rm.tubeThickness || '';
-    document.getElementById('rptTubeLength').value = rm.tubeLength || '';
-    document.getElementById('rptTubeQty').value = rm.tubeQty || '';
-    document.getElementById('rptKesimpulan').value = rm.kesimpulan || '';
-    document.getElementById('rptSaran').value = rm.saran || '';
-    reportImages = [];
-    docPhotos = [];
-    renderReportImagesList();
-    renderDocPhotosList();
-
-    rows = await api('/rows?plant_id=' + id);
-    activeRowId = rows.length ? rows[0].id : null;
-    editingRowLabel = null;
-    resetRowSetupForm();
-    renderRowSetupTable();
-    renderRowSelect();
-    await refreshAll();
-  }
-
-  document.getElementById('saveThresholdsBtn').addEventListener('click', async () => {
-    const updated = await api('/plants/' + currentPlant.id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        threshold_a: parseFloat(document.getElementById('thA').value),
-        threshold_b1: parseFloat(document.getElementById('thB1').value),
-        threshold_b2: parseFloat(document.getElementById('thB2').value),
-        threshold_justify: parseFloat(document.getElementById('thJustify').value),
-      }),
-    });
-    currentPlant = updated;
-    const idx = plants.findIndex(p => p.id === updated.id);
-    if (idx >= 0) plants[idx] = updated;
-    await refreshAll();
-  });
-
-  document.getElementById('recomputeBtn').addEventListener('click', async () => {
-    if (!currentPlant) return;
-    if (!confirm('Hitung ulang persentase & rating SEMUA tube di pabrik ini pakai kriteria yang tersimpan sekarang? Data mentah tidak berubah, cuma hasil hitungannya yang diperbarui.')) return;
-    const btn = document.getElementById('recomputeBtn');
-    btn.disabled = true;
-    btn.textContent = 'Menghitung ulang...';
-    try {
-      const result = await api('/plants/' + currentPlant.id + '/recompute', { method: 'POST' });
-      alert('Selesai — ' + result.updated + ' dari ' + result.total + ' tube berhasil dihitung ulang.');
-      await refreshAll();
-    } catch (err) {
-      alert('Gagal: ' + err.message);
-    }
-    btn.disabled = false;
-    btn.textContent = 'Hitung Ulang Semua Data dengan Kriteria Ini';
-  });
-
-  // ---------- Step 2: Setup Row & Riser ----------
-  const setupRowLabel = document.getElementById('setupRowLabel');
-  const setupTotalTubes = document.getElementById('setupTotalTubes');
-  const setupTube1Dir = document.getElementById('setupTube1Dir');
-  const setupHasRiser = document.getElementById('setupHasRiser');
-  const setupRiserPosWrap = document.getElementById('setupRiserPosWrap');
-  const setupRiserPos = document.getElementById('setupRiserPos');
-
-  setupHasRiser.addEventListener('change', () => {
-    setupRiserPosWrap.style.display = setupHasRiser.checked ? 'block' : 'none';
-  });
-
-  function resetRowSetupForm() {
-    editingRowLabel = null;
-    setupRowLabel.value = '';
-    setupTotalTubes.value = '';
-    setupTube1Dir.value = 'W';
-    setupHasRiser.checked = false;
-    setupRiserPosWrap.style.display = 'none';
-    setupRiserPos.value = '';
-  }
-
-  document.getElementById('clearRowSetupBtn').addEventListener('click', resetRowSetupForm);
-
-  document.getElementById('saveRowSetupBtn').addEventListener('click', async () => {
-    const label = setupRowLabel.value.trim().toUpperCase();
-    const totalTubes = parseInt(setupTotalTubes.value, 10);
-    if (!label) return alert('Isi nama Row dulu.');
-    if (isNaN(totalTubes) || totalTubes < 0) return alert('Isi jumlah tube dulu.');
-
-    const hasRiser = setupHasRiser.checked;
-    const riserPos = hasRiser ? (parseInt(setupRiserPos.value, 10) || 0) : 0;
-
-    const row = await api('/rows', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        plant_id: currentPlant.id,
-        label,
-        total_tubes: totalTubes,
-        has_riser: hasRiser,
-        riser_position: riserPos,
-        tube1_direction: setupTube1Dir.value,
-      }),
-    });
-
-    rows = await api('/rows?plant_id=' + currentPlant.id);
-    if (!activeRowId || !rows.find(r => r.id === activeRowId)) activeRowId = row.id;
-    resetRowSetupForm();
-    renderRowSetupTable();
-    renderRowSelect();
-    await refreshAll();
-  });
-
-  function renderRowSetupTable() {
-    const hint = document.getElementById('rowSetupHint');
-    const tableEl = document.getElementById('rowSetupTable');
-    if (rows.length === 0) {
-      hint.style.display = 'block';
-      hint.textContent = 'Belum ada Row yang disiapkan.';
-      tableEl.innerHTML = '';
-      return;
-    }
-    hint.style.display = 'none';
-    let html = '<thead><tr><th>Row</th><th>Jumlah Tube</th><th>Riser</th><th>Arah Tube No.1</th><th></th></tr></thead><tbody>';
-    rows.forEach(r => {
-      html += `<tr>
-        <td>${escapeHtml(r.label)}</td>
-        <td>${r.total_tubes}</td>
-        <td>${r.has_riser ? 'Ya (posisi ' + r.riser_position + ')' : 'Tidak'}</td>
-        <td>${DIR_LABEL_ID[r.tube1_direction || 'W']}</td>
-        <td><button class="btn secondary editRowSetupBtn" data-label="${escapeHtml(r.label)}" style="padding:5px 12px;font-size:12px;">Edit</button></td>
-      </tr>`;
-    });
-    html += '</tbody>';
-    tableEl.innerHTML = html;
-    tableEl.querySelectorAll('.editRowSetupBtn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const label = btn.getAttribute('data-label');
-        const r = rows.find(x => x.label === label);
-        if (!r) return;
-        editingRowLabel = label;
-        setupRowLabel.value = r.label;
-        setupTotalTubes.value = r.total_tubes;
-        setupTube1Dir.value = r.tube1_direction || 'W';
-        setupHasRiser.checked = !!r.has_riser;
-        setupRiserPosWrap.style.display = r.has_riser ? 'block' : 'none';
-        setupRiserPos.value = r.riser_position || 0;
-        window.scrollTo({ top: setupRowLabel.getBoundingClientRect().top + window.scrollY - 100, behavior: 'smooth' });
-      });
-    });
-  }
-
-  function renderRowSelect() {
-    const sel = document.getElementById('rowSelect');
-    const prevValue = sel.value;
-    sel.innerHTML = rows.length
-      ? rows.map(r => `<option value="${r.id}">Row ${escapeHtml(r.label)}</option>`).join('')
-      : '<option value="">-- siapkan Row di Langkah 2 dulu --</option>';
-    // Keep whatever Row was selected before this re-render (e.g. right after
-    // an upload) instead of silently jumping back to the first option.
-    if (rows.some(r => r.id === prevValue)) sel.value = prevValue;
-    updateSideInputLabels();
-    updateBulkDropzoneLabels();
-  }
-
-  // Sisi Utara/Selatan is only accurate when tube No.1 runs West-East. If the
-  // selected Row's tube No.1 actually points North or South instead, the two
-  // scan sides are really West/East — so relabel the dropdown to match.
-  function updateSideInputLabels() {
-    const row = rows.find(r => r.id === document.getElementById('rowSelect').value);
-    const tube1Dir = row ? (row.tube1_direction || 'W') : 'W';
-    document.getElementById('dropzoneNLabel').textContent = 'Klik untuk pilih file — Sisi ' + DIR_LABEL_ID[sideActualDir(tube1Dir, 'N')];
-    document.getElementById('dropzoneSLabel').textContent = 'Klik untuk pilih file — Sisi ' + DIR_LABEL_ID[sideActualDir(tube1Dir, 'S')];
-  }
-
-  // ---------- Upload ----------
-  const submitBtn = document.getElementById('submitBtn');
-  const uploadStatus = document.getElementById('uploadStatus');
-  const rowSelect = document.getElementById('rowSelect');
-  const tubeNoInput = document.getElementById('tubeNoInput');
-  const tubeNoField = document.getElementById('tubeNoField');
-  const isRiserInput = document.getElementById('isRiserInput');
-
-  let pendingFileN = null;
-  let pendingFileS = null;
-
-  rowSelect.addEventListener('change', updateSideInputLabels);
-
-  isRiserInput.addEventListener('change', () => {
-    tubeNoField.style.display = isRiserInput.checked ? 'none' : '';
-  });
-
-  // Reads a file's OmniPC metadata ("Data File = P2B ROW A NO 2") or, failing
-  // that, its filename, to guess the Row & Tube No — purely a convenience
-  // pre-fill; the fields stay editable so a wrong guess is easy to fix.
-  function parseIdentityFromFile(file) {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const text = String(e.target.result || '');
-        const metaMatch = text.match(/Data File\s*=\s*(.+)/i);
-        const source = metaMatch ? metaMatch[1] : '';
-        const candidates = [source, file.name.replace(/[_-]+/g, ' ')];
-        for (const c of candidates) {
-          const m = c.match(/ROW[\s_]*([A-Za-z0-9]+)[\s_]*(?:NO\.?|TUBE)[\s_]*#?\s*(\d+)/i);
-          if (m) { resolve({ rowLabel: m[1].toUpperCase(), tubeNo: parseInt(m[2], 10) }); return; }
-        }
-        resolve(null);
-      };
-      reader.onerror = () => resolve(null);
-      reader.readAsText(file);
-    });
-  }
-
-  function applyDetectedIdentity(identity) {
-    if (!identity) return;
-    if (!isRiserInput.checked) {
-      const match = rows.find(r => r.label === identity.rowLabel);
-      if (match) rowSelect.value = match.id;
-      if (!isNaN(identity.tubeNo)) tubeNoInput.value = identity.tubeNo;
-      updateSideInputLabels();
-    }
-  }
-
-  function setupDropzone(side) {
-    const dropzone = document.getElementById('dropzone' + side);
-    const fileInput = document.getElementById('fileInput' + side);
-    const statusEl = document.getElementById('pendingFileStatus' + side);
-    dropzone.addEventListener('click', () => fileInput.click());
-    ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
-    ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
-    async function handle(file) {
-      if (side === 'N') pendingFileN = file || null; else pendingFileS = file || null;
-      statusEl.textContent = file ? 'File dipilih: ' + file.name : '';
-      submitBtn.disabled = !pendingFileN && !pendingFileS;
-      if (file) applyDetectedIdentity(await parseIdentityFromFile(file));
-    }
-    dropzone.addEventListener('drop', e => handle(e.dataTransfer.files[0]));
-    fileInput.addEventListener('change', e => handle(e.target.files[0]));
-  }
-  setupDropzone('N');
-  setupDropzone('S');
-
-  // ---------- Upload mode tabs ----------
-  document.querySelectorAll('#uploadModeTabs .tab').forEach(tab => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('#uploadModeTabs .tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      const mode = tab.getAttribute('data-mode');
-      document.getElementById('singleUploadMode').style.display = mode === 'single' ? 'block' : 'none';
-      document.getElementById('bulkUploadMode').style.display = mode === 'bulk' ? 'block' : 'none';
-      if (mode === 'bulk') updateBulkDropzoneLabels();
-    });
-  });
-
-  // ---------- Bulk upload (per side) ----------
-  let bulkEntries = []; // [{id, file, side, rowLabel, tubeNo, rowMatch, status}]
-  let bulkIdCounter = 0;
-
-  function updateBulkDropzoneLabels() {
-    const row = rows[0];
-    const tube1Dir = row ? (row.tube1_direction || 'W') : 'W';
-    document.getElementById('bulkDropzoneNLabel').textContent = 'Klik / drop banyak file — Sisi ' + DIR_LABEL_ID[sideActualDir(tube1Dir, 'N')];
-    document.getElementById('bulkDropzoneSLabel').textContent = 'Klik / drop banyak file — Sisi ' + DIR_LABEL_ID[sideActualDir(tube1Dir, 'S')];
-  }
-
-  function setupBulkDropzone(side) {
-    const dropzone = document.getElementById('bulkDropzone' + side);
-    const fileInput = document.getElementById('bulkFileInput' + side);
-    dropzone.addEventListener('click', () => fileInput.click());
-    ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
-    ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
-    async function handleFiles(fileList) {
-      for (const file of Array.from(fileList)) {
-        const entry = { id: 'b' + (bulkIdCounter++), file, side, rowLabel: null, tubeNo: null, rowMatch: null, status: 'Membaca...' };
-        bulkEntries.push(entry);
-        renderBulkFileList();
-        const identity = await parseIdentityFromFile(file);
-        if (identity) {
-          entry.rowLabel = identity.rowLabel;
-          entry.tubeNo = identity.tubeNo;
-          entry.rowMatch = rows.find(r => r.label === identity.rowLabel) || null;
-          entry.status = entry.rowMatch ? 'Siap' : 'Row "' + identity.rowLabel + '" belum disiapkan di Langkah 2';
-        } else {
-          entry.status = 'Tidak terbaca — Row/No Tube tidak dikenali dari file ini';
-        }
-        renderBulkFileList();
-      }
-    }
-    dropzone.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
-    fileInput.addEventListener('change', e => { handleFiles(e.target.files); fileInput.value = ''; });
-  }
-  setupBulkDropzone('N');
-  setupBulkDropzone('S');
-
-  function renderBulkFileList() {
-    const wrap = document.getElementById('bulkFileListWrap');
-    const table = document.getElementById('bulkFileListTable');
-    const clearBtn = document.getElementById('bulkClearBtn');
-    const submitAllBtn = document.getElementById('bulkSubmitBtn');
-    if (bulkEntries.length === 0) {
-      wrap.style.display = 'none';
-      clearBtn.style.display = 'none';
-      submitAllBtn.disabled = true;
-      return;
-    }
-    wrap.style.display = 'block';
-    clearBtn.style.display = 'inline-block';
-    submitAllBtn.disabled = bulkEntries.every(e => !e.rowMatch);
-
-    let html = '<thead><tr><th>File</th><th>Sisi</th><th>Row</th><th>No Tube</th><th>Status</th><th></th></tr></thead><tbody>';
-    bulkEntries.forEach(e => {
-      const sideLabel = e.side === 'S' ? 'Selatan/Timur' : 'Utara/Barat';
-      html += `<tr>
-        <td style="text-align:left;font-size:11.5px;">${escapeHtml(e.file.name)}</td>
-        <td>${sideLabel}</td>
-        <td>${e.rowLabel ? escapeHtml(e.rowLabel) : '-'}</td>
-        <td>${e.tubeNo || '-'}</td>
-        <td style="text-align:left;font-size:11.5px;color:${e.rowMatch ? 'var(--rB1)' : 'var(--rC)'};">${escapeHtml(e.status)}</td>
-        <td><button class="bulkRemoveBtn" data-id="${e.id}" style="background:none;border:none;color:var(--rC);cursor:pointer;font-size:11px;font-family:var(--font-mono);">Hapus</button></td>
-      </tr>`;
-    });
-    html += '</tbody>';
-    table.innerHTML = html;
-    table.querySelectorAll('.bulkRemoveBtn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        bulkEntries = bulkEntries.filter(e => e.id !== btn.getAttribute('data-id'));
-        renderBulkFileList();
-      });
-    });
-  }
-
-  document.getElementById('bulkClearBtn').addEventListener('click', () => {
-    bulkEntries = [];
-    renderBulkFileList();
-  });
-
-  document.getElementById('bulkSubmitBtn').addEventListener('click', async () => {
-    const submitAllBtn = document.getElementById('bulkSubmitBtn');
-    const statusEl = document.getElementById('bulkUploadStatus');
-    const toUpload = bulkEntries.filter(e => e.rowMatch);
-    if (toUpload.length === 0) return;
-    submitAllBtn.disabled = true;
-    let done = 0;
-    for (const e of toUpload) {
-      statusEl.textContent = `Mengupload ${done + 1}/${toUpload.length} — ${e.file.name}...`;
-      try {
-        const form = new FormData();
-        form.append('file', e.file);
-        form.append('row_id', e.rowMatch.id);
-        form.append('side', e.side);
-        form.append('tube_no', e.tubeNo);
-        await api('/tubes', { method: 'POST', body: form });
-        e.status = 'Selesai ✓';
-      } catch (err) {
-        e.status = 'Gagal: ' + err.message;
-      }
-      done++;
-      renderBulkFileList();
-    }
-    statusEl.textContent = `Selesai — ${done} file diproses.`;
-    setTimeout(() => { statusEl.textContent = ''; }, 4000);
-    bulkEntries = bulkEntries.filter(e => e.status !== 'Selesai ✓');
-    renderBulkFileList();
-    await refreshAll();
-  });
-
-  submitBtn.addEventListener('click', async () => {
-    if ((!pendingFileN && !pendingFileS) || !currentPlant) return;
-    const row = rows.find(r => r.id === rowSelect.value);
-    const isRiser = isRiserInput.checked;
-    const tubeNo = isRiser ? null : parseInt(tubeNoInput.value, 10);
-    if (!row) return alert('Siapkan Row-nya dulu di Langkah 2.');
-    if (!isRiser && isNaN(tubeNo)) return alert('Isi No Tube dulu.');
-
-    submitBtn.disabled = true;
-    const results = [];
-    for (const [side, file] of [['N', pendingFileN], ['S', pendingFileS]]) {
-      if (!file) continue;
-      uploadStatus.textContent = 'Memproses sisi ' + (side === 'N' ? document.getElementById('dropzoneNLabel').textContent : document.getElementById('dropzoneSLabel').textContent) + '...';
-      try {
-        const form = new FormData();
-        form.append('file', file);
-        form.append('row_id', row.id);
-        form.append('side', side);
-        if (isRiser) form.append('is_riser', 'true'); else form.append('tube_no', tubeNo);
-        await api('/tubes', { method: 'POST', body: form });
-        results.push(side + ':ok');
-      } catch (err) {
-        results.push(side + ':gagal (' + err.message + ')');
-      }
-    }
-    uploadStatus.textContent = isRiser
-      ? 'Tube Riser di Row ' + row.label + ' — ' + results.join(', ')
-      : 'Tube ' + tubeNo + ' di Row ' + row.label + ' — ' + results.join(', ');
-    setTimeout(() => { uploadStatus.textContent = ''; }, 3500);
-
-    activeRowId = row.id;
-    pendingFileN = null;
-    pendingFileS = null;
-    document.getElementById('fileInputN').value = '';
-    document.getElementById('fileInputS').value = '';
-    document.getElementById('pendingFileStatusN').textContent = '';
-    document.getElementById('pendingFileStatusS').textContent = '';
-    submitBtn.disabled = true;
-    await refreshAll();
-  });
-
-  // ---------- Rendering ----------
-  async function refreshAll() {
-    rows = await api('/rows?plant_id=' + currentPlant.id);
-    renderRowSelect();
-    if (rows.length === 0) {
-      emptyRowsCard.style.display = 'block';
-      resultsSection.style.display = 'none';
-      return;
-    }
-    emptyRowsCard.style.display = 'none';
-    resultsSection.style.display = 'block';
-    if (!rows.find(r => r.id === activeRowId)) activeRowId = rows[0].id;
-
-    renderTabs();
-    await renderDetail();
-    await renderVisual();
-    await renderSummary();
-    await renderTubeMappingGrid();
-  }
-
-  function renderTabs() {
-    const tabsEl = document.getElementById('tabs');
-    tabsEl.innerHTML = '';
-    rows.forEach(row => {
-      const tab = document.createElement('div');
-      tab.className = 'tab' + (row.id === activeRowId ? ' active' : '');
-      tab.textContent = 'Row ' + row.label + ' (' + (row.total_tubes || 0) + ')';
-      tab.addEventListener('click', async () => { activeRowId = row.id; await refreshAll(); });
-      tabsEl.appendChild(tab);
-    });
-  }
-
-  async function renderDetail() {
-    const activeRowObj = rows.find(r => r.id === activeRowId);
-    const tube1Dir = activeRowObj ? (activeRowObj.tube1_direction || 'W') : 'W';
-
-    // ---- side filter tabs ----
-    const tableSideTabsEl = document.getElementById('tableSideTabs');
-    tableSideTabsEl.innerHTML = '';
-    [['N', DIR_LABEL_ID[sideActualDir(tube1Dir, 'N')]], ['S', DIR_LABEL_ID[sideActualDir(tube1Dir, 'S')]], ['both', 'Keduanya']].forEach(([val, label]) => {
-      const tab = document.createElement('div');
-      tab.className = 'tab' + (tableSide === val ? ' active' : '');
-      tab.textContent = label;
-      tab.addEventListener('click', async () => { tableSide = val; await renderDetail(); });
-      tableSideTabsEl.appendChild(tab);
-    });
-
-    const tubes = await api('/tubes?row_id=' + activeRowId);
-
-    if (tableSide !== 'both') {
-      // Single side: one row per tube (that side), riser always shown.
-      const rowsToShow = tubes.filter(t => t.side === tableSide);
-      const counts = { A: 0, B1: 0, B2: 0, C: 0, NT: 0 };
-      rowsToShow.forEach(t => { counts[t.rating] = (counts[t.rating] || 0) + 1; });
-
-      document.getElementById('statCards').innerHTML = `
-        <div class="stat"><div class="num">${rowsToShow.length}</div><div class="lbl">Total Tube</div></div>
-        <div class="stat"><div class="num" style="color:var(--rA)">${counts.A}</div><div class="lbl">Rating A</div></div>
-        <div class="stat"><div class="num" style="color:var(--rB1)">${counts.B1}</div><div class="lbl">Rating B1</div></div>
-        <div class="stat"><div class="num" style="color:var(--rB2)">${counts.B2}</div><div class="lbl">Rating B2</div></div>
-        <div class="stat"><div class="num" style="color:var(--rC)">${counts.C}</div><div class="lbl">Rating C</div></div>
-        <div class="stat"><div class="num" style="color:var(--rNT)">${counts.NT}</div><div class="lbl">NT</div></div>
-      `;
-
-      let html = `<thead><tr><th>Tube No</th><th>% A</th><th>% B1</th><th>% B2</th><th>% C</th><th style="text-align:center;">Rating</th><th></th></tr></thead><tbody>`;
-      rowsToShow.forEach(t => {
-        html += `<tr>
-          <td>${t.is_riser ? '<b>R</b>' : t.tube_no}</td>
-          <td>${fmt(t.pct_a)}</td><td>${fmt(t.pct_b1)}</td><td>${fmt(t.pct_b2)}</td><td>${fmt(t.pct_c)}</td>
-          <td style="text-align:center;">${ratingPill(t.rating)}</td>
-          <td style="text-align:center;">${t.id ? `<button class="deleteTubeBtn" data-id="${t.id}" style="background:none;border:none;color:var(--rC);cursor:pointer;font-size:11px;font-family:var(--font-mono);">Hapus</button>` : ''}</td>
-        </tr>`;
-      });
-      html += '</tbody>';
-      document.getElementById('detailTable').innerHTML = html;
-      wireDeleteButtons();
-      return;
-    }
-
-    // Both sides: one row per tube, Utara + Selatan side by side, plus Rating Total.
-    const riserN = tubes.find(t => t.is_riser && t.side === 'N');
-    const riserS = tubes.find(t => t.is_riser && t.side === 'S');
-    const byNo = {};
-    tubes.filter(t => !t.is_riser).forEach(t => {
-      if (!byNo[t.tube_no]) byNo[t.tube_no] = {};
-      byNo[t.tube_no][t.side] = t;
-    });
-    const tubeNos = Object.keys(byNo).map(Number).sort((a, b) => a - b);
-
-    // Build the ordered row list, splicing the riser (if any) in at its
-    // configured position — it does NOT consume a tube number.
-    const renderRows = tubeNos.map(no => ({
-      label: String(no),
-      n: byNo[no].N, s: byNo[no].S,
-    }));
-    if (activeRowObj && activeRowObj.has_riser) {
-      const pos = Math.max(0, Math.min(renderRows.length, activeRowObj.riser_position || 0));
-      renderRows.splice(pos, 0, { label: 'R', n: riserN, s: riserS, isRiser: true });
-    }
-
-    const totalCounts = { A: 0, B1: 0, B2: 0, C: 0, NT: 0 };
-    renderRows.forEach(r => {
-      const total = worseRating(r.n ? r.n.rating : 'NT', r.s ? r.s.rating : 'NT');
-      totalCounts[total] = (totalCounts[total] || 0) + 1;
-    });
-
-    document.getElementById('statCards').innerHTML = `
-      <div class="stat"><div class="num">${renderRows.length}</div><div class="lbl">Total Tube</div></div>
-      <div class="stat"><div class="num" style="color:var(--rA)">${totalCounts.A}</div><div class="lbl">Rating A</div></div>
-      <div class="stat"><div class="num" style="color:var(--rB1)">${totalCounts.B1}</div><div class="lbl">Rating B1</div></div>
-      <div class="stat"><div class="num" style="color:var(--rB2)">${totalCounts.B2}</div><div class="lbl">Rating B2</div></div>
-      <div class="stat"><div class="num" style="color:var(--rC)">${totalCounts.C}</div><div class="lbl">Rating C</div></div>
-      <div class="stat"><div class="num" style="color:var(--rNT)">${totalCounts.NT}</div><div class="lbl">NT</div></div>
-    `;
-
-    const uLabel = DIR_LABEL_ID[sideActualDir(tube1Dir, 'N')];
-    const sLabel = DIR_LABEL_ID[sideActualDir(tube1Dir, 'S')];
-    let html = `<thead><tr>
-      <th>Tube No</th>
-      <th colspan="5" style="text-align:center;">${escapeHtml(uLabel)}</th>
-      <th colspan="5" style="text-align:center;">${escapeHtml(sLabel)}</th>
-      <th style="text-align:center;">Rating Total</th>
-    </tr>
-    <tr>
-      <th></th>
-      <th>% A</th><th>% B1</th><th>% B2</th><th>% C</th><th style="text-align:center;">Rating</th>
-      <th>% A</th><th>% B1</th><th>% B2</th><th>% C</th><th style="text-align:center;">Rating</th>
-      <th></th>
-    </tr></thead><tbody>`;
-
-    function sideCells(t) {
-      if (!t) return `<td>NT</td><td>NT</td><td>NT</td><td>NT</td><td style="text-align:center;">${ratingPill('NT')}</td>`;
-      const delBtn = t.id ? `<button class="deleteTubeBtn" data-id="${t.id}" style="background:none;border:none;color:var(--rC);cursor:pointer;font-size:9px;font-family:var(--font-mono);margin-left:4px;">×</button>` : '';
-      return `<td>${fmt(t.pct_a)}</td><td>${fmt(t.pct_b1)}</td><td>${fmt(t.pct_b2)}</td><td>${fmt(t.pct_c)}</td><td style="text-align:center;">${ratingPill(t.rating)}${delBtn}</td>`;
-    }
-
-    renderRows.forEach(r => {
-      const total = worseRating(r.n ? r.n.rating : 'NT', r.s ? r.s.rating : 'NT');
-      html += `<tr>
-        <td>${r.isRiser ? '<b>R</b>' : r.label}</td>
-        ${sideCells(r.n)}
-        ${sideCells(r.s)}
-        <td style="text-align:center;">${ratingPill(total)}</td>
-      </tr>`;
-    });
-
-    html += '</tbody>';
-    document.getElementById('detailTable').innerHTML = html;
-    wireDeleteButtons();
-  }
-
-  function wireDeleteButtons() {
-    document.querySelectorAll('.deleteTubeBtn').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        if (!confirm('Hapus data tube ini? Setelah dihapus, statusnya otomatis kembali jadi NT.')) return;
-        await api('/tubes/' + btn.getAttribute('data-id'), { method: 'DELETE' });
-        await refreshAll();
-      });
-    });
-  }
-
-  // ---------- Visualisasi tube (colour-coded strip, like the report pages) ----------
-  const ratingColors = {
-    A: '#1d6fd6', B1: '#0f9e6d', B2: '#b8790a', C: '#d13c3c', NT: '#6b7d8a',
-  };
-
-  // Colour scale sampled directly from the OmniScan MX2 "% Amplitude" legend
-  // used in the report, so tube visuals match it exactly (not a generic jet scale).
-  const colorStops = [
-    [0,   [255, 29, 13]],
-    [5,   [255, 147, 38]],
-    [10,  [255, 195, 48]],
-    [15,  [255, 221, 55]],
-    [20,  [235, 253, 63]],
-    [25,  [178, 253, 62]],
-    [30,  [148, 252, 62]],
-    [35,  [77, 252, 61]],
-    [40,  [10, 252, 61]],
-    [45,  [0, 252, 122]],
-    [50,  [0, 252, 157]],
-    [55,  [0, 252, 188]],
-    [60,  [0, 253, 235]],
-    [65,  [0, 247, 253]],
-    [70,  [0, 196, 251]],
-    [75,  [0, 166, 250]],
-    [80,  [0, 124, 249]],
-    [85,  [0, 77, 249]],
-    [90,  [0, 53, 250]],
-    [95,  [0, 19, 248]],
-    [100, [0, 19, 247]],
-  ];
-
-  function amplitudeColor(pct) {
-    if (pct === null || pct === undefined || isNaN(pct)) return '#c7cdd6';
-    const p = Math.max(0, Math.min(100, pct));
-    for (let i = 0; i < colorStops.length - 1; i++) {
-      const [p0, c0] = colorStops[i];
-      const [p1, c1] = colorStops[i + 1];
-      if (p >= p0 && p <= p1) {
-        const t = (p - p0) / (p1 - p0);
-        const r = Math.round(c0[0] + (c1[0] - c0[0]) * t);
-        const g = Math.round(c0[1] + (c1[1] - c0[1]) * t);
-        const b = Math.round(c0[2] + (c1[2] - c0[2]) * t);
-        return `rgb(${r},${g},${b})`;
-      }
-    }
-    return '#c7cdd6';
-  }
-
-  function drawLegend() {
-    const canvas = document.getElementById('legendCanvas');
-    const ctx = canvas.getContext('2d');
-    const h = canvas.height, w = canvas.width;
-    for (let y = 0; y < h; y++) {
-      const pct = 100 - (y / (h - 1)) * 100; // top = 100%, bottom = 0%
-      ctx.fillStyle = amplitudeColor(pct);
-      ctx.fillRect(0, y, w, 1);
-    }
-    // Minor tick lines every 2% (shorter, lighter) — skip where a major
-    // 10% tick already sits.
-    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
-    ctx.lineWidth = 1;
-    for (let p = 2; p < 100; p += 2) {
-      if (p % 10 === 0) continue;
-      const y = Math.round((1 - p / 100) * (h - 1));
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w * 0.4, y);
-      ctx.stroke();
-    }
-    // Major tick lines at each 10% mark, like the reference legend.
-    ctx.strokeStyle = 'rgba(0,0,0,0.55)';
-    ctx.lineWidth = 1;
-    for (let p = 0; p <= 100; p += 10) {
-      const y = Math.round((1 - p / 100) * (h - 1));
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-      ctx.stroke();
-    }
-  }
-  drawLegend();
-
-  const COL_HEIGHT = 330;
-  const RISER_CANVAS_W = 16, NORMAL_CANVAS_W = 12;
-  const RISER_COL_W = 20, NORMAL_COL_W = 15;
-
-  function buildColumnEl(t) {
-    const canvasWidth = t.is_riser ? RISER_CANVAS_W : NORMAL_CANVAS_W;
-    const colWidth = t.is_riser ? RISER_COL_W : NORMAL_COL_W;
-
-    const col = document.createElement('div');
-    col.className = 'visual-col';
-    col.style.width = colWidth + 'px';
-
-    const label = document.createElement('div');
-    label.className = 'tube-no';
-    label.textContent = t.is_riser ? 'R' : t.tube_no;
-    if (t.is_riser) label.style.fontWeight = '700';
-    col.appendChild(label);
-
-    const canvas = document.createElement('canvas');
-    canvas.width = canvasWidth;
-    canvas.height = COL_HEIGHT;
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#c7cdd6';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (t.strip) {
-      const topMargin = COL_HEIGHT * 0.05;
-      const bottomMargin = COL_HEIGHT * 0.05;
-      const dataHeight = COL_HEIGHT - topMargin - bottomMargin;
-      const n = t.strip.length;
-      for (let i = 0; i < n; i++) {
-        const y = topMargin + Math.floor((i / n) * dataHeight);
-        const yEnd = topMargin + Math.max(Math.floor((i / n) * dataHeight) + 1, Math.floor(((i + 1) / n) * dataHeight));
-        ctx.fillStyle = amplitudeColor(t.strip[i]);
-        ctx.fillRect(0, y, canvas.width, yEnd - y);
-      }
-    }
-    col.appendChild(canvas);
-
-    const pill = document.createElement('div');
-    pill.className = 'tube-rating';
-    pill.textContent = t.rating;
-    pill.style.background = (ratingColors[t.rating] || '#c7cdd6') + '22';
-    pill.style.color = ratingColors[t.rating] || '#6b7686';
-    col.appendChild(pill);
-
-    return col;
-  }
-
-  function buildIsoScene() {
-    const isoScene = document.getElementById('isoScene');
-    isoScene.innerHTML = '';
-    if (!lastVisualData) return;
-    lastVisualData.renderList.forEach(t => {
-      isoScene.appendChild(buildColumnEl(t));
-    });
-  }
-
-  document.getElementById('toggleIsoBtn').addEventListener('click', () => {
-    isoVisible = !isoVisible;
-    document.getElementById('isoWrap').style.display = isoVisible ? 'block' : 'none';
-    document.getElementById('toggleIsoBtn').textContent = isoVisible ? 'Sembunyikan Isometrik View' : 'Tampilkan Isometrik View';
-    if (isoVisible) buildIsoScene();
-  });
-
-  function drawDonutOnCanvas(canvas, counts, total) {
-    const ctx = canvas.getContext('2d');
-    const cx = canvas.width / 2, cy = canvas.height / 2, rOuter = canvas.width * 0.44, rInner = canvas.width * 0.255;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (total === 0) {
-      ctx.fillStyle = '#c7cdd6';
-      ctx.beginPath();
-      ctx.arc(cx, cy, rOuter, 0, Math.PI * 2);
-      ctx.arc(cx, cy, rInner, 0, Math.PI * 2, true);
-      ctx.fill('evenodd');
-      return;
-    }
-    let start = -Math.PI / 2;
-    ['A', 'B1', 'B2', 'C', 'NT'].forEach(r => {
-      const val = counts[r] || 0;
-      if (val === 0) return;
-      const angle = (val / total) * Math.PI * 2;
-      ctx.fillStyle = ratingColors[r];
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, rOuter, start, start + angle);
-      ctx.closePath();
-      ctx.fill();
-      start += angle;
-    });
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath();
-    ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#1b2733';
-    ctx.font = 'bold ' + Math.round(canvas.width * 0.083) + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(total, cx, cy - canvas.width * 0.033);
-    ctx.font = Math.round(canvas.width * 0.055) + 'px sans-serif';
-    ctx.fillStyle = '#6b7686';
-    ctx.fillText('tube', cx, cy + canvas.width * 0.055);
-  }
-
-  function renderDonutToDataUrl(counts, total, size) {
-    const canvas = document.createElement('canvas');
-    canvas.width = size; canvas.height = size;
-    drawDonutOnCanvas(canvas, counts, total);
-    return canvas.toDataURL('image/png');
-  }
-
-  function drawDonut(counts, total) {
-    const canvas = document.getElementById('donutCanvas');
-    drawDonutOnCanvas(canvas, counts, total);
-  }
-
-  function renderDonutLegend(counts, total) {
-    const el = document.getElementById('donutLegend');
-    el.innerHTML = ['A', 'B1', 'B2', 'C', 'NT'].map(r => {
-      const val = counts[r] || 0;
-      const pct = total ? (val / total * 100).toFixed(1) : '0.0';
-      return `<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;">
-        <span style="width:10px;height:10px;border-radius:50%;background:${ratingColors[r]};display:inline-block;"></span>
-        <span style="width:26px;font-weight:600;">${r}</span>
-        <span style="color:var(--muted);">${val} tube (${pct}%)</span>
-      </div>`;
-    }).join('');
-  }
-
-  async function renderVisual() {
-    const activeRowObj = rows.find(r => r.id === activeRowId);
-    const tube1Dir = activeRowObj ? (activeRowObj.tube1_direction || 'W') : 'W';
-
-    const sideTabsEl = document.getElementById('sideTabs');
-    sideTabsEl.innerHTML = '';
-    ['N', 'S'].forEach((val) => {
-      const label = DIR_LABEL_ID[sideActualDir(tube1Dir, val)];
-      const tab = document.createElement('div');
-      tab.className = 'tab' + (activeSide === val ? ' active' : '');
-      tab.textContent = label;
-      tab.addEventListener('click', async () => { activeSide = val; await renderVisual(); });
-      sideTabsEl.appendChild(tab);
-    });
-
-    const viewingActualDir = sideActualDir(tube1Dir, activeSide);
-    const reverseOrder = shouldReverse(tube1Dir, viewingActualDir);
-
-    const data = await api('/tubes/visual?row_id=' + activeRowId + '&buckets=150&side=' + activeSide);
-    const scrollEl = document.getElementById('visualScroll');
-
-    const wrap = document.createElement('div');
-    wrap.className = 'visual-columns';
-
-    // Backend always returns tubes West→East (tube 1 = West). Viewed from the
-    // South (looking north), West is on the viewer's left, so that order is
-    // already correct left-to-right. Viewed from the North (looking south),
-    // West is on the viewer's right — so the whole row (riser included) is
-    // mirrored for that view.
-    const renderList = reverseOrder ? data.tubes.slice().reverse() : data.tubes;
-    lastVisualData = { renderList };
-
-    const counts = { A: 0, B1: 0, B2: 0, C: 0, NT: 0 };
-    renderList.forEach(t => { counts[t.rating] = (counts[t.rating] || 0) + 1; });
-    drawDonut(counts, renderList.length);
-    renderDonutLegend(counts, renderList.length);
-
-    renderList.forEach(t => {
-      wrap.appendChild(buildColumnEl(t));
-    });
-
-    scrollEl.innerHTML = '';
-    scrollEl.appendChild(wrap);
-
-    if (isoVisible) buildIsoScene();
-
-    const tube1Label = DIR_LABEL_ID[tube1Dir];
-    const oppositeLabel = DIR_LABEL_ID[DEG_DIR[addDeg(DIR_DEG[tube1Dir], 180)]];
-    const leftLabel = reverseOrder ? oppositeLabel : tube1Label;
-    const rightLabel = reverseOrder ? tube1Label : oppositeLabel;
-    document.getElementById('visualDirRow').innerHTML = `
-      <div class="visual-dir-arrow"><div class="lbl">${escapeHtml(leftLabel)}</div><div class="arrow">&larr;</div></div>
-      <div class="visual-dir-arrow"><div class="lbl">${escapeHtml(rightLabel)}</div><div class="arrow">&rarr;</div></div>
-    `;
-
-    const sideCompassLabel = DIR_LABEL_ID[viewingActualDir];
-    document.getElementById('captureSubtitle').textContent =
-      'Row : ' + (activeRowObj ? activeRowObj.label : '') + '   -   Sisi : ' + sideCompassLabel;
-  }
-
-  async function renderSummary() {
-    const data = await api('/summary?plant_id=' + currentPlant.id);
-    let html = '<thead><tr><th>Tube Rating</th>';
-    data.rowLabels.forEach(l => html += `<th>Row ${escapeHtml(l)}</th>`);
-    html += '<th>Total</th><th>Persentase</th></tr></thead><tbody>';
-    data.result.forEach(r => {
-      html += `<tr><td>${ratingPill(r.rating)}</td>`;
-      r.perRow.forEach(c => html += `<td>${c}</td>`);
-      html += `<td><b>${r.total}</b></td><td>${r.percentage.toFixed(2)}%</td></tr>`;
-    });
-    html += `<tr style="border-top:2px solid var(--line);"><td><b>Total</b></td>`;
-    data.rowLabels.forEach(() => html += `<td></td>`);
-    html += `<td><b>${data.totalTubes}</b></td><td><b>100.00%</b></td></tr></tbody>`;
-    document.getElementById('summaryTable').innerHTML = html;
-  }
-
-  // Shared data gatherer for the overall tube mapping — reused by the on-screen
-  // grid, the downloadable image, and the PDF/Word report. Riser is spliced
-  // into each row's own sequence at its configured position (not tacked on
-  // at the end), same convention as Result Table / Visualisasi.
-  async function gatherTubeMappingData() {
-    const rowSequences = [];
-    let maxLen = 0;
-    for (const row of rows) {
-      const tubes = await api('/tubes?row_id=' + row.id);
-      const riserN = tubes.find(t => t.is_riser && t.side === 'N');
-      const riserS = tubes.find(t => t.is_riser && t.side === 'S');
-      const byNo = {};
-      tubes.filter(t => !t.is_riser).forEach(t => {
-        if (!byNo[t.tube_no]) byNo[t.tube_no] = {};
-        byNo[t.tube_no][t.side] = t;
-      });
-      const tubeNos = Object.keys(byNo).map(Number).sort((a, b) => a - b);
-      const seq = tubeNos.map(no => ({
-        label: String(no),
-        total: worseRating(byNo[no].N ? byNo[no].N.rating : 'NT', byNo[no].S ? byNo[no].S.rating : 'NT'),
-      }));
-      if (row.has_riser) {
-        const pos = Math.max(0, Math.min(seq.length, row.riser_position || 0));
-        seq.splice(pos, 0, { label: 'R', total: worseRating(riserN ? riserN.rating : 'NT', riserS ? riserS.rating : 'NT'), isRiser: true });
-      }
-      const tube1Dir = row.tube1_direction || 'W';
-      const oppositeDir = DEG_DIR[addDeg(DIR_DEG[tube1Dir], 180)];
-      rowSequences.push({ row, seq, tube1Label: DIR_LABEL_ID[tube1Dir], oppositeLabel: DIR_LABEL_ID[oppositeDir] });
-      maxLen = Math.max(maxLen, seq.length);
-    }
-    return { rowSequences, maxLen };
-  }
-
-  async function renderTubeMappingGrid() {
-    document.getElementById('mappingTitle').textContent = 'Tube Mapping - ' + currentPlant.name;
-    const { rowSequences, maxLen } = await gatherTubeMappingData();
-
-    // Header numbering comes from the longest row's own sequence (so a Riser
-    // slot shows "R" in the header, exactly where it actually sits) — cells
-    // below just show the rating, the number is not repeated per cell.
-    const refSeq = rowSequences.length
-      ? rowSequences.reduce((longest, cur) => (cur.seq.length > longest.seq.length ? cur : longest)).seq
-      : [];
-
-    if (rowSequences.length) {
-      const { tube1Label, oppositeLabel } = rowSequences[0];
-      document.getElementById('mappingDirNote').textContent = tube1Label + ' \u2192 ' + oppositeLabel;
-    }
-
-    let html = '<thead><tr><th>Row</th>';
-    for (let i = 0; i < maxLen; i++) html += `<th>${refSeq[i] ? (refSeq[i].isRiser ? 'R' : refSeq[i].label) : (i + 1)}</th>`;
-    html += '</tr></thead><tbody>';
-
-    rowSequences.forEach(({ row, seq }) => {
-      html += `<tr><td>Row ${escapeHtml(row.label)}</td>`;
-      for (let i = 0; i < maxLen; i++) {
-        const cell = seq[i];
-        html += cell ? `<td>${ratingPill(cell.total)}</td>` : '<td></td>';
-      }
-      html += '</tr>';
-    });
-    html += '</tbody>';
-    document.getElementById('tubeMappingTable').innerHTML = html;
-
-    const counts = { A: 0, B1: 0, B2: 0, C: 0, NT: 0 };
-    let total = 0;
-    rowSequences.forEach(({ seq }) => {
-      seq.forEach(cell => { counts[cell.total] = (counts[cell.total] || 0) + 1; total++; });
-    });
-    // Match the actual circle fill colour used in the map badges (the
-    // pastel background), not the text colour.
-    document.getElementById('mappingCountsSummary').innerHTML = ['A', 'B1', 'B2', 'C', 'NT'].map(r => {
-      const val = counts[r] || 0;
-      const pct = total ? (val / total * 100).toFixed(1) : '0.0';
-      return `<div style="display:flex;align-items:center;gap:7px;font-size:12.5px;">
-        <span style="width:10px;height:10px;border-radius:50%;background:${ratingColors[r]};display:inline-block;"></span>
-        <span style="font-weight:600;">${r}</span>
-        <span style="color:var(--muted);">${val} tube (${pct}%)</span>
-      </div>`;
-    }).join('');
-  }
-
-  document.getElementById('downloadMappingBtn').addEventListener('click', async () => {
-    const table = document.getElementById('tubeMappingTable');
-    const scrollBox = table.closest('.table-wrap');
-    // Force the wrapper to the table's FULL natural width (not just relax
-    // overflow) — this is what actually makes html2canvas render every
-    // column instead of only what fits on screen.
-    const prevOverflow = scrollBox.style.overflow;
-    const prevMaxHeight = scrollBox.style.maxHeight;
-    const prevWidth = scrollBox.style.width;
-    scrollBox.style.overflow = 'visible';
-    scrollBox.style.maxHeight = 'none';
-    scrollBox.style.width = table.scrollWidth + 'px';
-
-    const tableCanvas = await html2canvas(table, { backgroundColor: '#ffffff', scale: 2 });
-    const summaryCanvas = await html2canvas(document.getElementById('mappingCountsSummary'), { backgroundColor: '#ffffff', scale: 2 });
-
-    scrollBox.style.overflow = prevOverflow;
-    scrollBox.style.maxHeight = prevMaxHeight;
-    scrollBox.style.width = prevWidth;
-
-    // Composite: title + direction note, then the table, then the counts summary.
-    const pad = 24, headerH = 70, gapBeforeSummary = 20;
-    const contentWidth = Math.max(tableCanvas.width, summaryCanvas.width);
-    const finalCanvas = document.createElement('canvas');
-    finalCanvas.width = contentWidth + pad * 2;
-    finalCanvas.height = headerH + tableCanvas.height + gapBeforeSummary + summaryCanvas.height + pad * 2;
-    const ctx = finalCanvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
-    ctx.fillStyle = '#1b2733';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText('Tube Mapping - ' + currentPlant.name, pad, pad);
-    ctx.fillStyle = '#6b7686';
-    ctx.font = '22px sans-serif';
-    ctx.fillText(document.getElementById('mappingDirNote').textContent, pad, pad + 32);
-    ctx.drawImage(tableCanvas, pad, headerH + pad);
-    ctx.drawImage(summaryCanvas, pad, headerH + pad + tableCanvas.height + gapBeforeSummary);
-
-    const a = document.createElement('a');
-    a.download = 'tube_mapping_' + currentPlant.name.replace(/\s+/g, '_') + '.png';
-    a.href = finalCanvas.toDataURL('image/png');
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  });
-
-  function ratingPill(rating) {
-    if (!rating) return '<span class="rating-pill rating-NT">-</span>';
-    return `<span class="rating-pill rating-${rating}">${rating}</span>`;
-  }
-  function fmt(n) { return (n === null || n === undefined) ? 'NT' : Number(n).toFixed(2); }
-  function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-
-  // Temporarily forces the inner .visual-scroll to its full content width
-  // (not just what's visible on screen) before an html2canvas capture, then
-  // restores it — otherwise only the currently-scrolled-into-view columns
-  // get captured, cutting off tubes past the edge of the screen.
-  async function captureCaptureArea() {
-    const target = document.getElementById('captureArea');
-    const scrollBox = document.getElementById('visualScroll');
-    const wrapperBox = document.getElementById('visualScrollWrapper');
-    const fullWidth = scrollBox.scrollWidth; // true content width, regardless of current overflow/scroll state
-
-    const prevScrollOverflow = scrollBox.style.overflow;
-    const prevScrollMaxWidth = scrollBox.style.maxWidth;
-    const prevScrollWidth = scrollBox.style.width;
-    const prevWrapperMaxWidth = wrapperBox.style.maxWidth;
-    const prevWrapperWidth = wrapperBox.style.width;
-    const prevTargetWidth = target.style.width;
-    const prevTargetMaxWidth = target.style.maxWidth;
-
-    // 1) Let the inner scroll box actually BE its full content width instead
-    //    of clipping/scrolling it.
-    scrollBox.style.overflow = 'visible';
-    scrollBox.style.maxWidth = 'none';
-    scrollBox.style.width = fullWidth + 'px';
-    // 2) Its immediate wrapper caps at max-width:100% (needed on-screen to
-    //    avoid a gap before the legend) — lift that too during capture.
-    wrapperBox.style.maxWidth = 'none';
-    wrapperBox.style.width = fullWidth + 'px';
-    // 3) The outer card (captureArea) still won't grow past its own box
-    //    just because a child overflows — force IT to size to its content
-    //    too, otherwise html2canvas still clips to the old narrow box.
-    target.style.maxWidth = 'none';
-    target.style.width = 'max-content';
-
-    const canvas = await html2canvas(target, { backgroundColor: '#ffffff', scale: 2 });
-
-    scrollBox.style.overflow = prevScrollOverflow;
-    scrollBox.style.maxWidth = prevScrollMaxWidth;
-    scrollBox.style.width = prevScrollWidth;
-    wrapperBox.style.maxWidth = prevWrapperMaxWidth;
-    wrapperBox.style.width = prevWrapperWidth;
-    target.style.width = prevTargetWidth;
-    target.style.maxWidth = prevTargetMaxWidth;
-    return canvas;
-  }
-
-  document.getElementById('downloadVisualBtn').addEventListener('click', async () => {
-    const activeRowObj = rows.find(r => r.id === activeRowId);
-    const rowLabel = activeRowObj ? activeRowObj.label : 'row';
-    const canvas = await captureCaptureArea();
-    const a = document.createElement('a');
-    a.download = `tube_display_condition_row_${rowLabel}_${activeSide}.png`;
-    a.href = canvas.toDataURL('image/png');
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  });
-
-  // ---------- Report ----------
-  function renderReportImagesList() {
-    const el = document.getElementById('reportImagesList');
-    if (reportImages.length === 0) {
-      el.innerHTML = '<div class="summary-note">Belum ada gambar. Buka Langkah 5, atur Row/Sisi yang mau disertakan, lalu klik "+ Tambah Tampilan Ini ke Laporan".</div>';
-      return;
-    }
-    el.innerHTML = reportImages.map((img, i) => `
-      <div class="report-img-item">
-        <img src="${img.dataUrl}">
-        <div class="name">${escapeHtml(img.label)}</div>
-        <button data-i="${i}" class="removeReportImgBtn">Hapus</button>
-      </div>
-    `).join('');
-    el.querySelectorAll('.removeReportImgBtn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        reportImages.splice(parseInt(btn.getAttribute('data-i'), 10), 1);
-        renderReportImagesList();
-      });
-    });
-  }
-
-  document.getElementById('addToReportBtn').addEventListener('click', async () => {
-    const activeRowObj = rows.find(r => r.id === activeRowId);
-    const rowLabel = activeRowObj ? activeRowObj.label : '?';
-    const tube1Dir = activeRowObj ? (activeRowObj.tube1_direction || 'W') : 'W';
-    const sideLabel = DIR_LABEL_ID[sideActualDir(tube1Dir, activeSide)];
-    const canvas = await captureCaptureArea();
-    reportImages.push({ label: 'Row ' + rowLabel + ' - Sisi ' + sideLabel, dataUrl: canvas.toDataURL('image/png') });
-    renderReportImagesList();
-  });
-
-  // ---- Dokumentasi Pemeriksaan photo upload ----
-  const docPhotoDropzone = document.getElementById('docPhotoDropzone');
-  const docPhotoInput = document.getElementById('docPhotoInput');
-  docPhotoDropzone.addEventListener('click', () => docPhotoInput.click());
-  ['dragenter','dragover'].forEach(evt => docPhotoDropzone.addEventListener(evt, e => { e.preventDefault(); docPhotoDropzone.classList.add('drag'); }));
-  ['dragleave','drop'].forEach(evt => docPhotoDropzone.addEventListener(evt, e => { e.preventDefault(); docPhotoDropzone.classList.remove('drag'); }));
-  docPhotoDropzone.addEventListener('drop', e => handleDocPhotos(e.dataTransfer.files));
-  docPhotoInput.addEventListener('change', e => handleDocPhotos(e.target.files));
-
-  function handleDocPhotos(fileList) {
-    Array.from(fileList || []).forEach(file => {
-      const reader = new FileReader();
-      reader.onload = e => {
-        docPhotos.push({ name: file.name, dataUrl: e.target.result });
-        renderDocPhotosList();
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function renderDocPhotosList() {
-    const el = document.getElementById('docPhotosList');
-    if (docPhotos.length === 0) {
-      el.innerHTML = '<div class="summary-note">Belum ada foto.</div>';
-      return;
-    }
-    el.innerHTML = docPhotos.map((p, i) => `
-      <div class="report-img-item">
-        <img src="${p.dataUrl}">
-        <div class="name">${escapeHtml(p.name)}</div>
-        <button data-i="${i}" class="removeDocPhotoBtn">Hapus</button>
-      </div>
-    `).join('');
-    el.querySelectorAll('.removeDocPhotoBtn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        docPhotos.splice(parseInt(btn.getAttribute('data-i'), 10), 1);
-        renderDocPhotosList();
-      });
-    });
-  }
-
-  // ---- Logo upload ----
-  function renderLogoPreview() {
-    const wrap = document.getElementById('logoPreviewWrap');
-    const img = document.getElementById('logoPreview');
-    if (logoDataUrl) {
-      wrap.style.display = 'flex';
-      img.src = logoDataUrl;
-    } else {
-      wrap.style.display = 'none';
-      img.src = '';
-    }
-  }
-  document.getElementById('logoInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      logoDataUrl = ev.target.result;
-      renderLogoPreview();
-    };
-    reader.readAsDataURL(file);
-  });
-  document.getElementById('removeLogoBtn').addEventListener('click', () => {
-    logoDataUrl = null;
-    document.getElementById('logoInput').value = '';
-    renderLogoPreview();
-  });
-
-  function collectReportMeta() {
-    return {
-      logo: logoDataUrl,
-      company: document.getElementById('rptCompany').value,
-      dept: document.getElementById('rptDept').value,
-      group: document.getElementById('rptGroup').value,
-      title: document.getElementById('rptTitle').value,
-      subtitle: document.getElementById('rptSubtitle').value,
-      project: document.getElementById('rptProject').value,
-      reportNo: document.getElementById('rptNo').value,
-      date: document.getElementById('rptDate').value,
-      distribusi: document.getElementById('rptDistribusi').value,
-      latar: document.getElementById('rptLatar').value,
-      metode: document.getElementById('rptMetode').value,
-      tubeMaterial: document.getElementById('rptTubeMaterial').value,
-      tubeIdOd: document.getElementById('rptTubeIdOd').value,
-      tubeThickness: document.getElementById('rptTubeThickness').value,
-      tubeLength: document.getElementById('rptTubeLength').value,
-      tubeQty: document.getElementById('rptTubeQty').value,
-      kesimpulan: document.getElementById('rptKesimpulan').value,
-      saran: document.getElementById('rptSaran').value,
-    };
-  }
-
-  document.getElementById('saveReportMetaBtn').addEventListener('click', async () => {
-    const updated = await api('/plants/' + currentPlant.id, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ report_meta: collectReportMeta() }),
-    });
-    currentPlant = updated;
-    const idx = plants.findIndex(p => p.id === updated.id);
-    if (idx >= 0) plants[idx] = updated;
-    alert('Draft laporan tersimpan.');
-  });
-
-  // ---- Shared: build table data (head/body) for a row, matching the current tableSide filter ----
-  async function gatherRowTableData(row) {
-    const tubes = await api('/tubes?row_id=' + row.id);
-    const activeRowObj = row;
-    const tube1Dir = activeRowObj.tube1_direction || 'W';
-    const uLabel = DIR_LABEL_ID[sideActualDir(tube1Dir, 'N')];
-    const sLabel = DIR_LABEL_ID[sideActualDir(tube1Dir, 'S')];
-
-    if (tableSide !== 'both') {
-      const rowsToShow = tubes.filter(t => t.side === tableSide);
-      const head = [['Tube No', '% A', '% B1', '% B2', '% C', 'Rating']];
-      const body = rowsToShow.map(t => [
-        t.is_riser ? 'R' : String(t.tube_no),
-        fmt(t.pct_a), fmt(t.pct_b1), fmt(t.pct_b2), fmt(t.pct_c), t.rating,
-      ]);
-      return { head, body, sideLabel: tableSide === 'N' ? uLabel : sLabel };
-    }
-
-    const riserN = tubes.find(t => t.is_riser && t.side === 'N');
-    const riserS = tubes.find(t => t.is_riser && t.side === 'S');
-    const byNo = {};
-    tubes.filter(t => !t.is_riser).forEach(t => {
-      if (!byNo[t.tube_no]) byNo[t.tube_no] = {};
-      byNo[t.tube_no][t.side] = t;
-    });
-    const tubeNos = Object.keys(byNo).map(Number).sort((a, b) => a - b);
-    function sideVals(t) {
-      if (!t) return ['NT', 'NT', 'NT', 'NT', 'NT'];
-      return [fmt(t.pct_a), fmt(t.pct_b1), fmt(t.pct_b2), fmt(t.pct_c), t.rating];
-    }
-    const head = [
-      [{ content: 'Tube No', rowSpan: 2 }, { content: uLabel, colSpan: 5, styles: { halign: 'center' } }, { content: sLabel, colSpan: 5, styles: { halign: 'center' } }, { content: 'Rating Total', rowSpan: 2 }],
-      ['% A', '% B1', '% B2', '% C', 'Rating', '% A', '% B1', '% B2', '% C', 'Rating'],
-    ];
-    const renderRows = tubeNos.map(no => ({ label: String(no), n: byNo[no].N, s: byNo[no].S }));
-    if (row.has_riser) {
-      const pos = Math.max(0, Math.min(renderRows.length, row.riser_position || 0));
-      renderRows.splice(pos, 0, { label: 'R', n: riserN, s: riserS });
-    }
-    const body = renderRows.map(r => {
-      const total = worseRating(r.n ? r.n.rating : 'NT', r.s ? r.s.rating : 'NT');
-      return [r.label, ...sideVals(r.n), ...sideVals(r.s), total];
-    });
-    return { head, body, sideLabel: '' };
-  }
-
-  // ---- PDF ----
-  document.getElementById('generatePdfBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('generatePdfBtn');
-    btn.disabled = true;
-    btn.textContent = 'Membuat PDF...';
-    try {
-      const meta = collectReportMeta();
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-
-      // Margins: 3 cm left, 2 cm top/bottom/right (1cm = 28.3465pt)
-      const CM = 28.3465;
-      const mLeft = 3 * CM, mTop = 2 * CM, mBottom = 2 * CM, mRight = 2 * CM;
-
-      let pageW = doc.internal.pageSize.getWidth();
-      let pageH = doc.internal.pageSize.getHeight();
-      let y;
-
-      function addJustified(text, x, startY, maxWidth, lineHeight) {
-        const lines = doc.splitTextToSize(text || '-', maxWidth);
-        lines.forEach((line, i) => {
-          const isLast = i === lines.length - 1;
-          doc.text(line, x, startY + i * lineHeight, isLast ? {} : { maxWidth, align: 'justify' });
-        });
-        return startY + lines.length * lineHeight;
-      }
-
-      // Header block on every content page (not cover, not appendix pages).
-      function addPageHeader() {
-        const top = mTop, boxH = 66;
-        const colA = mLeft + 100;
-        const colC = pageW - mRight - 170;
-        doc.setDrawColor(20, 30, 50);
-        doc.setLineWidth(1);
-        doc.rect(mLeft, top, pageW - mLeft - mRight, boxH);
-        doc.line(colA, top, colA, top + boxH);
-        doc.line(colC, top, colC, top + boxH);
-
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(10);
-        const colAWidth = colA - mLeft - 10;
-        if (meta.logo) {
-          try {
-            const props = doc.getImageProperties(meta.logo);
-            const maxW = colA - mLeft - 12, maxH = boxH - 20;
-            let lw = maxW, lh = lw * (props.height / props.width);
-            if (lh > maxH) { lh = maxH; lw = lh * (props.width / props.height); }
-            doc.addImage(meta.logo, mLeft + (colA - mLeft - lw) / 2, top + (boxH - lh) / 2 - 7, lw, lh);
-            doc.setFontSize(7.5);
-            doc.text(meta.company || '-', mLeft + (colA - mLeft) / 2, top + boxH - 8, { align: 'center', maxWidth: colAWidth });
-          } catch (e) {
-            doc.text(meta.company || '-', mLeft + (colA - mLeft) / 2, top + boxH / 2, { align: 'center', maxWidth: colAWidth });
-          }
-        } else {
-          doc.text(meta.company || '-', mLeft + (colA - mLeft) / 2, top + boxH / 2, { align: 'center', maxWidth: colAWidth });
-        }
-
-        const midWidth = colC - colA - 16;
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-        doc.text(meta.title || 'FINAL REPORT', (colA + colC) / 2, top + 20, { align: 'center', maxWidth: midWidth });
-        doc.setFontSize(8.5);
-        doc.text(meta.subtitle || '-', (colA + colC) / 2, top + 37, { align: 'center', maxWidth: midWidth });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        doc.text(meta.project || '-', (colA + colC) / 2, top + 52, { align: 'center', maxWidth: midWidth });
-
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
-        doc.text(meta.dept || '-', colC + 6, top + 16, { maxWidth: pageW - mRight - colC - 10 });
-        doc.text(meta.group || '-', colC + 6, top + 28, { maxWidth: pageW - mRight - colC - 10 });
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
-        doc.text('Report No: ' + (meta.reportNo || '-'), colC + 6, top + 44);
-        doc.text('Date: ' + (meta.date || '-'), colC + 6, top + 56);
-
-        return top + boxH + 24;
-      }
-
-      const ratingColorsRGB = { A: [29, 111, 214], B1: [15, 158, 109], B2: [184, 121, 10], C: [209, 60, 60], NT: [107, 125, 138] };
-      const gridTableStyle = {
-        theme: 'grid',
-        styles: { fontSize: 8, cellPadding: 3, lineWidth: 0.5, lineColor: [20, 30, 50], overflow: 'linebreak' },
-        headStyles: { fillColor: [11, 37, 69], textColor: 255, fontStyle: 'bold', halign: 'center' },
-        bodyStyles: { halign: 'center' },
-        columnStyles: { 0: { halign: 'center', fontStyle: 'bold' } },
-        margin: { left: mLeft, right: mRight },
-        tableWidth: 'auto',
-        didParseCell: (data) => {
-          if (data.section === 'body') {
-            const raw = String(data.cell.raw);
-            const lastLine = raw.split('\n').pop().trim();
-            if (ratingColorsRGB[lastLine]) {
-              data.cell.styles.textColor = ratingColorsRGB[lastLine];
-              data.cell.styles.fontStyle = 'bold';
-            }
-          }
-        },
-      };
-
-      // ---- Page 1: Cover (no header) ----
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(20);
-      doc.text(meta.title || 'FINAL REPORT', pageW / 2, 150, { align: 'center' });
-      doc.setFontSize(14);
-      doc.text(meta.subtitle || '', pageW / 2, 175, { align: 'center' });
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(12);
-      doc.text(meta.project || '', pageW / 2, 198, { align: 'center' });
-      doc.setFontSize(13);
-      doc.text(currentPlant.name, pageW / 2, 230, { align: 'center' });
-
-      doc.setFontSize(10);
-      y = 300;
-      doc.text('Report No.', mLeft, y); doc.text(':  ' + (meta.reportNo || '-'), mLeft + 90, y);
-      y += 16;
-      doc.text('Tanggal', mLeft, y); doc.text(':  ' + (meta.date || '-'), mLeft + 90, y);
-      y += 24;
-      doc.text('Distribusi:', mLeft, y);
-      y += 14;
-      (meta.distribusi || '-').split('\n').forEach(line => {
-        doc.text('- ' + line, mLeft + 10, y);
-        y += 14;
-      });
-
-      // ---- Page: Latar Belakang & Metode ----
-      doc.addPage();
-      y = addPageHeader();
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('1. Latar Belakang', mLeft, y); y += 18;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-      y = addJustified(meta.latar, mLeft, y, pageW - mLeft - mRight, 14);
-
-      y += 20;
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('2. Metode Pemeriksaan', mLeft, y); y += 18;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-      y = addJustified(meta.metode, mLeft, y, pageW - mLeft - mRight, 14);
-
-      // ---- Page: Data dan Spesifikasi Alat ----
-      doc.addPage();
-      y = addPageHeader();
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('3. Data dan Spesifikasi Alat yang Diperiksa', mLeft, y); y += 22;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-      [
-        ['a. Tube Material', meta.tubeMaterial],
-        ['b. ID / OD', meta.tubeIdOd],
-        ['c. Thickness', meta.tubeThickness],
-        ['d. Length', meta.tubeLength],
-        ['e. Tube Qty', meta.tubeQty],
-      ].forEach(([label, val]) => {
-        doc.text(label, mLeft + 15, y);
-        doc.text(':  ' + (val || '-'), mLeft + 150, y);
-        y += 18;
-      });
-
-      // ---- Page: Rekapitulasi + diagram ----
-      doc.addPage();
-      y = addPageHeader();
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('4. Rekapitulasi Hasil Pemeriksaan', mLeft, y);
-      y += 12;
-      const summaryData = await api('/summary?plant_id=' + currentPlant.id);
-      doc.autoTable(Object.assign({}, gridTableStyle, {
-        startY: y,
-        head: [['Tube Rating', ...summaryData.rowLabels.map(l => 'Row ' + l), 'Total', '%']],
-        body: [
-          ...summaryData.result.map(r => [r.rating, ...r.perRow.map(String), String(r.total), r.percentage.toFixed(2) + '%']),
-          ['Total', ...summaryData.rowLabels.map(() => ''), String(summaryData.totalTubes), '100.00%'],
-        ],
-      }));
-      y = doc.lastAutoTable.finalY + 24;
-
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
-      doc.text('Distribusi Rating Keseluruhan', mLeft, y);
-      y += 10;
-      const overallCounts = {};
-      summaryData.result.forEach(r => { overallCounts[r.rating] = r.total; });
-      const donutUrl = renderDonutToDataUrl(overallCounts, summaryData.totalTubes, 240);
-      doc.addImage(donutUrl, 'PNG', mLeft, y, 130, 130);
-      let ly = y + 20;
-      ['A', 'B1', 'B2', 'C', 'NT'].forEach(r => {
-        const val = overallCounts[r] || 0;
-        const pct = summaryData.totalTubes ? (val / summaryData.totalTubes * 100).toFixed(1) : '0.0';
-        doc.setFillColor(ratingColors[r]);
-        doc.rect(mLeft + 150, ly - 8, 8, 8, 'F');
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-        doc.text(r + ' : ' + val + ' tube (' + pct + '%)', mLeft + 165, ly);
-        ly += 16;
-      });
-
-      // ---- Page(s): Result Table per Row (clean grid, auto-fit columns) ----
-      for (const row of rows) {
-        const { head, body, sideLabel } = await gatherRowTableData(row);
-        doc.addPage();
-        y = addPageHeader();
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-        doc.text('5. Result Table - Row ' + row.label + (sideLabel ? ' (' + sideLabel + ')' : ''), mLeft, y);
-        y += 12;
-        doc.autoTable(Object.assign({}, gridTableStyle, { startY: y, head, body }));
-      }
-
-      // ---- Page: Tube Mapping Keseluruhan (landscape, still has header) ----
-      {
-        const mapData = await gatherTubeMappingData();
-        const refSeq = mapData.rowSequences.length
-          ? mapData.rowSequences.reduce((longest, cur) => (cur.seq.length > longest.seq.length ? cur : longest)).seq
-          : [];
-        doc.addPage('a4', 'landscape');
-        pageW = doc.internal.pageSize.getWidth();
-        pageH = doc.internal.pageSize.getHeight();
-        y = addPageHeader();
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-        doc.text('6. Tube Mapping Keseluruhan (Tampak Atas)', mLeft, y);
-        if (mapData.rowSequences.length) {
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5);
-          const { tube1Label, oppositeLabel } = mapData.rowSequences[0];
-          doc.text(tube1Label + ' \u2192 ' + oppositeLabel, pageW - mRight, y, { align: 'right' });
-        }
-        y += 12;
-        const mapHead = [['Row', ...Array.from({ length: mapData.maxLen }, (_, i) => (refSeq[i] ? (refSeq[i].isRiser ? 'R' : refSeq[i].label) : String(i + 1)))]];
-        const mapBody = mapData.rowSequences.map(({ row, seq }) => {
-          const cells = [];
-          for (let i = 0; i < mapData.maxLen; i++) {
-            const c = seq[i];
-            cells.push(c ? c.total : '');
-          }
-          return ['Row ' + row.label, ...cells];
-        });
-        doc.autoTable(Object.assign({}, gridTableStyle, {
-          startY: y,
-          head: mapHead,
-          body: mapBody,
-          styles: Object.assign({}, gridTableStyle.styles, { fontSize: 6.5, cellPadding: 1.5 }),
-          columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 55 } },
-        }));
-      }
-
-      // ---- Page: Kesimpulan & Saran ----
-      doc.addPage();
-      pageW = doc.internal.pageSize.getWidth();
-      pageH = doc.internal.pageSize.getHeight();
-      y = addPageHeader();
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('7. Kesimpulan', mLeft, y); y += 18;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-      y = addJustified(meta.kesimpulan, mLeft, y, pageW - mLeft - mRight, 14);
-
-      y += 20;
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(13);
-      doc.text('8. Saran', mLeft, y); y += 18;
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5);
-      addJustified(meta.saran, mLeft, y, pageW - mLeft - mRight, 14);
-
-      // ---- Lampiran: Tube Display Condition (landscape, no header, centered) ----
-      reportImages.forEach(img => {
-        doc.addPage('a4', 'landscape');
-        pageW = doc.internal.pageSize.getWidth();
-        pageH = doc.internal.pageSize.getHeight();
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-        doc.text('Lampiran - Tube Display Condition - ' + img.label, pageW / 2, mTop - 12, { align: 'center' });
-        const props = doc.getImageProperties(img.dataUrl);
-        const ratio = props.height / props.width;
-        const availW = pageW - mLeft - mRight;
-        const availH = pageH - mTop - mBottom;
-        let w = availW, h = w * ratio;
-        if (h > availH) { h = availH; w = h / ratio; }
-        const ox = mLeft + (availW - w) / 2;
-        const oy = mTop + (availH - h) / 2;
-        doc.addImage(img.dataUrl, 'PNG', ox, oy, w, h);
-      });
-
-      // ---- Lampiran: Dokumentasi Pemeriksaan (portrait, no header, photo grid) ----
-      if (docPhotos.length > 0) {
-        doc.addPage('a4', 'portrait');
-        pageW = doc.internal.pageSize.getWidth();
-        pageH = doc.internal.pageSize.getHeight();
-        doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-        doc.text('Dokumentasi Pemeriksaan', pageW / 2, mTop, { align: 'center' });
-
-        const cols = 2;
-        const gap = 16;
-        const cellW = (pageW - mLeft - mRight - gap * (cols - 1)) / cols;
-        const cellH = 150;
-        let gx = mLeft, gy = mTop + 30;
-        docPhotos.forEach((p, i) => {
-          const props = doc.getImageProperties(p.dataUrl);
-          const ratio = props.height / props.width;
-          let w = cellW, h = w * ratio;
-          if (h > cellH) { h = cellH; w = h / ratio; }
-          const offsetX = gx + (cellW - w) / 2;
-          doc.addImage(p.dataUrl, 'PNG', offsetX, gy, w, h);
-          doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
-          doc.text(p.name, gx + cellW / 2, gy + cellH + 12, { align: 'center', maxWidth: cellW });
-
-          if ((i + 1) % cols === 0) {
-            gx = mLeft;
-            gy += cellH + 34;
-          } else {
-            gx += cellW + gap;
-          }
-          if (gy > pageH - mBottom - cellH && (i + 1) < docPhotos.length && (i + 1) % cols === 0) {
-            doc.addPage('a4', 'portrait');
-            pageW = doc.internal.pageSize.getWidth();
-            pageH = doc.internal.pageSize.getHeight();
-            gx = mLeft; gy = mTop;
-          }
-        });
-      }
-
-      doc.save('laporan_' + currentPlant.name.replace(/\s+/g, '_') + '.pdf');
-    } catch (err) {
-      alert('Gagal membuat PDF: ' + err.message);
-    }
-    btn.disabled = false;
-    btn.textContent = 'Generate PDF';
-  });
-
-  // ---- Word (.doc via HTML) ----
-  document.getElementById('generateWordBtn').addEventListener('click', async () => {
-    const btn = document.getElementById('generateWordBtn');
-    btn.disabled = true;
-    btn.textContent = 'Membuat Word...';
-    try {
-      const meta = collectReportMeta();
-      const summaryData = await api('/summary?plant_id=' + currentPlant.id);
-
-      function tableHtml(head, body, dividerAfter) {
-        dividerAfter = dividerAfter || [];
-        let h = '<table style="border-collapse:collapse;width:100%;font-size:10pt;border:1px solid #c3d6d3;">';
-        head.forEach(row => {
-          h += '<tr>';
-          let colIdx = 0;
-          row.forEach(cell => {
-            const c = typeof cell === 'object' ? cell : { content: cell };
-            const span = c.colSpan || 1;
-            const endIdx = colIdx + span - 1;
-            const divider = dividerAfter.indexOf(endIdx) !== -1;
-            h += `<th colspan="${span}" rowspan="${c.rowSpan || 1}" style="border:1px solid #c3d6d3;${divider ? 'border-right:3px solid #0e9e96;' : ''}background:#e8f6f4;color:#0b3d3a;padding:6px 8px;text-align:center;font-weight:bold;">${escapeHtml(String(c.content))}</th>`;
-            colIdx += span;
-          });
-          h += '</tr>';
-        });
-        body.forEach((row, rowIdx) => {
-          h += '<tr' + (rowIdx % 2 === 1 ? ' style="background:#f6faf9;"' : '') + '>';
-          row.forEach((cell, ci) => {
-            const divider = dividerAfter.indexOf(ci) !== -1;
-            h += `<td style="border:1px solid #c3d6d3;${divider ? 'border-right:3px solid #0e9e96;' : ''}padding:6px 8px;text-align:center;">${escapeHtml(String(cell))}</td>`;
-          });
-          h += '</tr>';
-        });
-        h += '</table>';
-        return h;
-      }
-
-      const overallCounts = {};
-      summaryData.result.forEach(r => { overallCounts[r.rating] = r.total; });
-      const donutUrl = renderDonutToDataUrl(overallCounts, summaryData.totalTubes, 240);
-
-      const rekapHead = [['Tube Rating', ...summaryData.rowLabels.map(l => 'Row ' + l), 'Total', '%']];
-      const rekapBody = [
-        ...summaryData.result.map(r => [r.rating, ...r.perRow, r.total, r.percentage.toFixed(2) + '%']),
-        ['Total', ...summaryData.rowLabels.map(() => ''), summaryData.totalTubes, '100.00%'],
-      ];
-
-      let rowTablesHtml = '';
-      for (const row of rows) {
-        const { head, body, sideLabel } = await gatherRowTableData(row);
-        const dividerAfter = tableSide === 'both' ? [0, 5, 10] : [];
-        rowTablesHtml += `<div style="page-break-before:always;">
-          <h3>5. Result Table - Row ${escapeHtml(row.label)}${sideLabel ? ' (' + escapeHtml(sideLabel) + ')' : ''}</h3>
-          ${tableHtml(head, body, dividerAfter)}
-        </div>`;
-      }
-
-      const mapData = await gatherTubeMappingData();
-      const mapRefSeq = mapData.rowSequences.length
-        ? mapData.rowSequences.reduce((longest, cur) => (cur.seq.length > longest.seq.length ? cur : longest)).seq
-        : [];
-      const mapHead = [['Row', ...Array.from({ length: mapData.maxLen }, (_, i) => (mapRefSeq[i] ? (mapRefSeq[i].isRiser ? 'R' : mapRefSeq[i].label) : String(i + 1)))]];
-      const mapBody = mapData.rowSequences.map(({ row, seq }) => {
-        const cells = [];
-        for (let i = 0; i < mapData.maxLen; i++) {
-          const c = seq[i];
-          cells.push(c ? c.total : '');
-        }
-        return ['Row ' + row.label, ...cells];
-      });
-      const mapDirNote = mapData.rowSequences.length
-        ? mapData.rowSequences[0].tube1Label + ' \u2192 ' + mapData.rowSequences[0].oppositeLabel
-        : '';
-      // Landscape appendix — Tube Mapping and Tube Display Condition together, no header.
-      let lampiranHtml = '';
-      if (mapData.rowSequences.length) {
-        lampiranHtml += `<div class="Section2" style="page-break-before:always;">
-          <h3 style="display:flex;justify-content:space-between;"><span>Lampiran - Tube Mapping Keseluruhan (Tampak Atas)</span><span style="font-size:10pt;font-weight:normal;">${escapeHtml(mapDirNote)}</span></h3>
-          <div style="font-size:8pt;">${tableHtml(mapHead, mapBody)}</div>
-        </div>`;
-      }
-      reportImages.forEach(img => {
-        lampiranHtml += `<div class="Section2" style="page-break-before:always;text-align:center;">
-          <h3>Lampiran - Tube Display Condition - ${escapeHtml(img.label)}</h3>
-          <img src="${img.dataUrl}" style="max-width:100%;">
-        </div>`;
-      });
-
-      let docPhotosHtml = '';
-      if (docPhotos.length > 0) {
-        docPhotosHtml = `<div class="Section1" style="page-break-before:always;">
-          <h3 style="text-align:center;">Dokumentasi Pemeriksaan</h3>
-          <table style="width:100%;"><tr>` +
-          docPhotos.map((p, i) => `<td style="text-align:center;padding:8px;width:50%;"><img src="${p.dataUrl}" style="max-width:100%;max-height:200px;"><div style="font-size:9pt;">${escapeHtml(p.name)}</div></td>` + ((i % 2 === 1) ? '</tr><tr>' : '')).join('') +
-          `</tr></table>
-        </div>`;
-      }
-
-      const logoHtml = meta.logo ? `<img src="${meta.logo}" style="height:50px;">` : '';
-
-      const html = `
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><title>Laporan</title>
-<style>
-  @page Section1 { size: 21cm 29.7cm; margin: 2cm 2cm 2cm 4cm; mso-page-orientation: portrait; }
-  @page Section2 { size: 29.7cm 21cm; margin: 4cm 2cm 2cm 2cm; mso-page-orientation: landscape; }
-  div.Section1 { page: Section1; }
-  div.Section2 { page: Section2; }
-  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #1b2733; }
-  h1 { text-align:center; }
-  h2 { font-size: 13pt; }
-  p.justify { text-align: justify; line-height: 1.5; }
-  table { border-collapse: collapse; }
-  .header-table { width:100%; border-collapse:collapse; margin-bottom:16px; }
-  .header-table td { border:1px solid #c3d6d3; background:#f6faf9; padding:6px; vertical-align:middle; font-size:9pt; }
-  .cover { page-break-after: always; text-align:center; padding-top:120px; }
-</style>
-</head>
-<body>
-
-  <div class="Section1">
-  <div class="cover">
-    <h1 style="font-size:22pt;">${escapeHtml(meta.title || 'FINAL REPORT')}</h1>
-    <h2>${escapeHtml(meta.subtitle || '')}</h2>
-    <p>${escapeHtml(meta.project || '')}</p>
-    <p style="font-size:14pt;font-weight:bold;">${escapeHtml(currentPlant.name)}</p>
-    <br><br>
-    <p>Report No. : ${escapeHtml(meta.reportNo || '-')}</p>
-    <p>Tanggal : ${escapeHtml(meta.date || '-')}</p>
-    <p>Distribusi:</p>
-    ${(meta.distribusi || '-').split('\n').map(l => `<p>- ${escapeHtml(l)}</p>`).join('')}
-  </div>
-
-  <table class="header-table"><tr>
-    <td style="width:15%;text-align:center;">${logoHtml}<br>${escapeHtml(meta.company || '-')}</td>
-    <td style="width:55%;text-align:center;">
-      <b>${escapeHtml(meta.title || 'FINAL REPORT')}</b><br>
-      <b>${escapeHtml(meta.subtitle || '-')}</b><br>
-      ${escapeHtml(meta.project || '-')}
-    </td>
-    <td style="width:30%;">
-      <b>${escapeHtml(meta.dept || '-')}</b><br>
-      <b>${escapeHtml(meta.group || '-')}</b><br>
-      Report No: ${escapeHtml(meta.reportNo || '-')}<br>
-      Date: ${escapeHtml(meta.date || '-')}
-    </td>
-  </tr></table>
-
-  <h2>1. Latar Belakang</h2>
-  <p class="justify">${escapeHtml(meta.latar || '-').replace(/\n/g, '<br>')}</p>
-
-  <h2>2. Metode Pemeriksaan</h2>
-  <p class="justify">${escapeHtml(meta.metode || '-').replace(/\n/g, '<br>')}</p>
-
-  <h2>3. Data dan Spesifikasi Alat yang Diperiksa</h2>
-  <p>a. Tube Material &nbsp;&nbsp;: ${escapeHtml(meta.tubeMaterial || '-')}</p>
-  <p>b. ID / OD &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${escapeHtml(meta.tubeIdOd || '-')}</p>
-  <p>c. Thickness &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${escapeHtml(meta.tubeThickness || '-')}</p>
-  <p>d. Length &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${escapeHtml(meta.tubeLength || '-')}</p>
-  <p>e. Tube Qty &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: ${escapeHtml(meta.tubeQty || '-')}</p>
-
-  <h2>4. Rekapitulasi Hasil Pemeriksaan</h2>
-  ${tableHtml(rekapHead, rekapBody)}
-  <br>
-  <table><tr>
-    <td><img src="${donutUrl}" style="width:150px;"></td>
-    <td style="vertical-align:middle;padding-left:20px;">
-      ${['A','B1','B2','C','NT'].map(r => {
-        const val = overallCounts[r] || 0;
-        const pct = summaryData.totalTubes ? (val / summaryData.totalTubes * 100).toFixed(1) : '0.0';
-        return `<div><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${ratingColors[r]};"></span> ${r} : ${val} tube (${pct}%)</div>`;
-      }).join('')}
-    </td>
-  </tr></table>
-
-  ${rowTablesHtml}
-
-  <div style="page-break-before:always;">
-    <h2>6. Kesimpulan</h2>
-    <p class="justify">${escapeHtml(meta.kesimpulan || '-').replace(/\n/g, '<br>')}</p>
-    <h2>7. Saran</h2>
-    <p class="justify">${escapeHtml(meta.saran || '-').replace(/\n/g, '<br>')}</p>
-  </div>
-  </div>
-
-  ${lampiranHtml ? '<br clear="all" style="mso-special-character:line-break;page-break-before:always;">' : ''}
-  ${lampiranHtml}
-  ${docPhotosHtml ? '<br clear="all" style="mso-special-character:line-break;page-break-before:always;">' : ''}
-  ${docPhotosHtml}
-
-</body>
-</html>`;
-
-      const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'laporan_' + currentPlant.name.replace(/\s+/g, '_') + '.doc';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-    } catch (err) {
-      alert('Gagal membuat Word: ' + err.message);
-    }
-    btn.disabled = false;
-    btn.textContent = 'Generate Word (.doc)';
-  });
-
-  bootstrapAuth().catch(err => {
-    document.body.innerHTML = '<p style="padding:40px;font-family:sans-serif;color:#b23b3b;">Gagal memuat: ' + escapeHtml(err.message) + '.</p>';
-  });
-})();
-</script>
-
+    <input type="file" id="imp-file" accept=".xlsx,.xls,.xlsm,.csv">
+    <div id="imp-preview" class="imp-preview"></div>
+    <p id="imp-error" class="error"></p>
+    <div class="dialog-actions"><span class="spacer"></span><button class="btn" value="cancel" formnovalidate>Tutup</button><button class="btn primary" type="button" id="imp-go" disabled>Impor</button></div>
+  </form>
+</dialog>
+
+<dialog id="pok-dialog">
+  <form id="pok-form" method="dialog">
+    <h2 id="pok-title">POK baru</h2>
+    <div class="form-grid">
+      <label>No. POK<input name="no_pok" required placeholder="contoh: 1833"></label>
+      <label>Tanggal POK<input name="tanggal" type="date" required></label>
+      <label>No. PO<input name="po_no" required placeholder="contoh: 5500044933"></label>
+      <label><span>No. QC <span class="muted">(opsional)</span></span><input name="no_qc" placeholder="isi bila 1 PO ada beberapa QC"></label>
+      <label class="span2">Sampel / material<input name="sampel" placeholder="contoh: Grease Mobilux EP2, 1 sampel"></label>
+      <label>Lab tujuan<input name="lab" placeholder="contoh: Laboratorium"></label>
+      <label>Status<select name="status"><option>Dikirim ke Lab</option><option>Hasil keluar</option><option>Batal</option></select></label>
+      <label>Tanggal hasil<input name="tgl_hasil" type="date"></label>
+      <label>Hasil<select name="hasil"><option value="">–</option><option>Memenuhi spesifikasi</option><option>Tidak memenuhi spesifikasi</option></select></label>
+      <label class="span2">Catatan<textarea name="catatan" rows="2"></textarea></label>
+    </div>
+    <div id="pok-links" class="pok-linked"></div>
+    <p id="pok-error" class="error"></p>
+    <div class="dialog-actions">
+      <button class="btn danger" type="button" id="btn-del-pok">Hapus</button>
+      <span class="spacer"></span>
+      <button class="btn" value="cancel" formnovalidate>Tutup</button>
+      <button class="btn primary" value="save" id="pok-save">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ocr-dialog" class="wide">
+  <form method="dialog" id="ocr-form">
+    <h2 id="ocr-title">Hasil baca foto PO</h2>
+    <p class="muted small-text" id="ocr-info"></p>
+    <div id="ocr-warn" class="alert hidden"></div>
+    <div class="table-wrap ocr-wrap"><table class="table ocr-table"><thead><tr><th style="width:30px"><input type="checkbox" id="ocr-all" title="Pilih semua"></th><th style="width:56px">Item</th><th style="width:110px">Mat. Code</th><th>Nama barang</th><th style="width:70px">Qty PO</th><th style="width:80px">Qty GR</th><th style="width:64px">UOM</th></tr></thead><tbody id="ocr-body"></tbody></table></div>
+    <p class="muted small-text">Semua kolom dan spesifikasi bisa dikoreksi (format <b>PARAMETER : NILAI</b>, satu baris satu parameter). Centang item yang datang pada GR ini dan isi <b>Qty GR</b> (otomatis dari register bila Mat. Code-nya cocok; pengiriman partial bisa berbeda dengan Qty PO). Bila spesifikasi item terakhir berlanjut ke halaman berikutnya, klik <b>Tambah halaman</b>.</p>
+    <p class="error" id="ocr-error"></p>
+    <div class="dialog-actions"><button type="button" class="btn" id="ocr-more">📷 Tambah halaman PO</button><label class="check small"><input type="checkbox" id="ocr-replace"> Ganti item yang sudah ada</label><span class="spacer"></span><button class="btn" value="cancel" formnovalidate>Batal</button><button type="button" class="btn primary" id="ocr-go">Masukkan ke laporan</button></div>
+  </form>
+</dialog>
+
+<div id="busy" class="busy hidden"><div class="busy-box"><div class="spin"></div><span id="busy-text">Memproses…</span></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="vendor/xlsx.full.min.js" defer></script>
+<script src="app.js" defer></script>
+<script src="laporan.js" defer></script>
 </body>
 </html>
