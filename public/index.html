@@ -189,16 +189,16 @@
     <!-- Laporan QC: lembar kerja -->
     <section id="view-lapedit" class="view hidden">
       <div class="lap-bar">
-        <a href="#laporan" class="btn ghost small">← Daftar laporan</a>
+        <button class="btn" id="le-back">← Kembali</button>
         <h1 id="le-title">Laporan QC</h1>
         <span id="le-status"></span>
         <span class="spacer"></span>
         <span id="le-dirty" class="muted small-text hidden">Belum disimpan</span>
-        <button class="btn ghost le-edit hidden" id="le-reset" title="Hapus isi laporan (uji coba / salah buat), status kembali Outstanding">Reset laporan</button>
+        <button class="btn danger-outline le-edit hidden" id="le-reset" title="Hapus isi laporan (uji coba / salah buat), status kembali Outstanding">Reset laporan</button>
         <button class="btn" id="le-print">Cetak</button>
         <button class="btn le-edit" id="le-final">Finalkan</button>
         <button class="btn le-edit hidden" id="le-buka">Buka kembali</button>
-        <button class="btn primary le-edit" id="le-save">Simpan</button>
+        <button class="btn primary le-edit" id="le-save">Simpan sebagai draft</button>
       </div>
       <p class="error" id="le-error"></p>
       <div class="card le-head" id="le-head"></div>
@@ -227,15 +227,15 @@
           <div class="le-section-head" style="margin:0 0 8px"><h2>Hasil lab &amp; lampiran</h2><button class="btn small le-edit" id="le-add-lab">+ Laporan lab / CoA</button></div>
           <p class="muted small-text">Laporan Analisa Lab (POK), Analisa komposisi material, atau CoA vendor. File-nya dilampirkan; daftar Lampiran di laporan terisi otomatis.</p>
           <div id="le-labs"></div>
-          <label>Lampiran lain (satu per baris)<textarea id="le-lampiran" rows="2" class="le-in"></textarea></label>
         </div>
         <div class="card">
           <h2>Isian halaman 1</h2>
           <div class="form-grid">
-            <label>Tgl penerimaan / kedatangan barang<input type="date" id="le-tgl" class="le-in"></label>
-            <span></span>
-            <label class="span2">Distribusi<textarea id="le-distribusi" rows="2" class="le-in"></textarea></label>
-            <label class="span2">Keterangan / catatan<textarea id="le-catatan" rows="3" class="le-in"></textarea></label>
+            <div class="span2 ro-field"><span>Tgl penerimaan / kedatangan barang</span><b id="le-tgl-txt">–</b><small class="muted">diisi TU di register (Daftar QC)</small><input type="hidden" id="le-tgl"></div>
+            <div class="span2 lamp-auto"><span>Lampiran otomatis</span><div id="le-lamp-auto" class="muted small-text">–</div></div>
+            <label class="span2">Lampiran tambahan (manual, satu per baris)<textarea id="le-lampiran" rows="3" class="le-in" placeholder="mis. Packing list&#10;Surat jalan"></textarea></label>
+            <label class="span2">Keterangan (halaman 1, di samping Lampiran)<textarea id="le-distribusi" rows="3" class="le-in" placeholder="Keterangan bebas"></textarea></label>
+            <label class="span2">Keterangan halaman 2 (checklist)<textarea id="le-catatan" rows="3" class="le-in"></textarea></label>
           </div>
         </div>
       </div>
@@ -253,7 +253,7 @@
             <label>Badge<input name="diperiksa_badge"></label>
             <label>Disetujui oleh (nama)<input name="disetujui_nama"></label>
             <label>Badge<input name="disetujui_badge"></label>
-            <label class="span2">Distribusi default<textarea name="distribusi_default" rows="2"></textarea></label>
+            <label class="span2">Keterangan halaman 1 default (opsional)<textarea name="distribusi_default" rows="2"></textarea></label>
             <label class="check span2"><input type="checkbox" name="ocr_enabled" value="1"> Aktifkan baca foto PO / CoA (uji coba) <span class="muted small-text" id="ocr-note"></span></label>
             <button class="btn primary span2" type="submit">Simpan pengaturan</button>
           </form>
@@ -344,7 +344,8 @@
       <div class="live-status" id="qc-live"></div>
       <label>Penyerahan<select name="penyerahan"><option value="">–</option><option>Final</option><option>Partial</option></select></label>
       <label>TE/TO<select name="hasil"><option value="">–</option><option>Terima</option><option>Terima Sebagian</option><option>Tolak</option><option value="Dikembalikan">Dikembalikan (dok. kurang)</option><option value="Batal">Batal (salah register)</option></select></label>
-      <label class="span2">Keterangan<input name="catatan"></label>
+      <label>Tgl penerimaan barang<input name="tgl_barang" type="date"></label>
+      <label>Keterangan<input name="catatan"></label>
       <label class="span4" id="qc-kendala-wrap"><span>Kendala <span class="muted">(wajib sebelum QC merah ditutup)</span></span><textarea name="kendala" rows="2"></textarea></label>
     </div>
 

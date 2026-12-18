@@ -185,7 +185,7 @@ function pokCell(i) {
     const l = links.find((p) => p.no_pok === n);
     return `<span class="chip" title="${l ? esc(l.status + (l.hasil ? ' – ' + l.hasil : '')) + ' (belum dijadikan jeda)' : 'diisi manual'}">POK ${esc(n)}${l && l.status === 'Hasil keluar' ? ' ✓' : ''}</span>`;
   });
-  return [...jeda, ...lama].join('') || '<span class="muted">–</span>';
+  return jeda.join('') || '<span class="muted">–</span>';
 }
 function barangCell(i) {
   const lines = i.lines || [];

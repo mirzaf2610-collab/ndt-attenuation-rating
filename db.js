@@ -236,6 +236,18 @@ async function upgrade() {
   // jeda POK = catatan POK (menu POK terpisah ditiadakan)
   for (const [col, def] of [['no_pok', 'VARCHAR(40) NULL'], ['hasil', 'VARCHAR(150) NULL'], ['pok_id', 'INT NULL'], ['pok_own', 'TINYINT NOT NULL DEFAULT 0']])
     if (!(await columnExists('qc_holds', col))) await pool.query(`ALTER TABLE qc_holds ADD COLUMN ${col} ${def}`);
+  // tanggal penerimaan / kedatangan barang diisi TU saat register
+  if (!(await columnExists('qc_items', 'tgl_barang'))) await pool.query('ALTER TABLE qc_items ADD COLUMN tgl_barang DATE NULL');
+  // nomor POK lama yang diketik di register (kolom POK) dikosongkan sekali jalan; POK kini dicatat lewat jeda lead time
+  const [[migPokReg]] = await pool.query("SELECT v FROM settings WHERE k = 'mig_hapus_pok_register'");
+  if (!migPokReg) {
+    const [r] = await pool.query("UPDATE qc_items SET pok = NULL WHERE pok IS NOT NULL AND pok <> ''");
+    console.log(`[QC Tracker] nomor POK lama di ${r.affectedRows} QC register dikosongkan`);
+    await pool.query("INSERT INTO settings (k, v) VALUES ('mig_hapus_pok_register', '1')");
+  }
+  // penandatangan laporan QC (diisi bila masih kosong)
+  for (const [k, v] of [['diperiksa_nama', 'Riza Affandi'], ['diperiksa_badge', '040220'], ['disetujui_nama', 'Achmad Gunawan'], ['disetujui_badge', '080060']])
+    await pool.query("INSERT INTO settings (k, v) VALUES (?, ?) ON DUPLICATE KEY UPDATE v = IF(v IS NULL OR v = '', VALUES(v), v)", [k, v]);
   // POK dari menu POK lama dihapus (sekali jalan); POK yang sudah tercatat sebagai jeda lead time tetap
   const [[migPok]] = await pool.query("SELECT v FROM settings WHERE k = 'mig_hapus_pok_lama'");
   if (!migPok) {

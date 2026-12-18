@@ -136,7 +136,10 @@ function renderLaporan() {
     const redraw = (r) => { lap.data.qc = { ...lap.data.qc, ...r }; renderHolds($('#le-holds'), lap.data.qc, canProgress(lap.data.qc) && state.me.role !== 'viewer', redraw); };
     renderHolds($('#le-holds'), q, canProgress(q) && state.me.role !== 'viewer', redraw);
   } else $('#le-holds').remove();
-  $('#le-tgl').value = r?.tgl_terima ? String(r.tgl_terima).slice(0, 10) : '';
+  // tanggal penerimaan barang diisi TU di register (fallback: isian laporan lama)
+  const tb = q.tgl_barang || r?.tgl_terima || '';
+  $('#le-tgl').value = tb ? String(tb).slice(0, 10) : '';
+  $('#le-tgl-txt').textContent = tb ? fmtDate(tb) : 'belum diisi TU';
   $('#le-lampiran').value = r?.lampiran_lain || '';
   $('#le-distribusi').value = r ? (r.distribusi || '') : (d.settings.distribusi_default || '');
   $('#le-catatan').value = r?.catatan || '';
@@ -159,6 +162,7 @@ function renderFoto() {
     <figcaption><b>${n + 1}.</b> <input class="f-cap" value="${esc(capFoto(f))}" placeholder="Keterangan foto" ${ed ? '' : 'disabled'}>${ed ? '<button type="button" class="f-del" title="Hapus foto">✕</button>' : ''}</figcaption></figure>`).join('')
     : '<p class="muted small-text">Belum ada foto barang. Foto barang dicetak sebagai lampiran (halaman 3 dst., maks. 4 foto per halaman).</p>';
   $('#le-fb-add').classList.toggle('hidden', !ed);
+  renderLampAuto();
 }
 $('#le-fb-add').addEventListener('click', () => { fotoTarget = { barang: true }; $('#le-file-foto').click(); });
 $('#le-fb-gal').addEventListener('change', async (e) => {
@@ -266,6 +270,7 @@ function rerenderItem(i) {
   renderRek();
 }
 function renderRek() {
+  renderLampAuto();
   const items = lap.items, rek = rekomendasiLap(items), q = lap.data.qc;
   const per = items.map((it, n) => `<li>Item-${n + 1} ${esc(it.nama || '')}: ${hasilChip(hasilItemLap(it))}</li>`).join('');
   const lanjut = items.flatMap((it) => it.checks.filter((c) => c.h === 'LANJUT').map((c) => `${esc(it.nama)} – ${esc(c.k)}${c.lab ? ` (${LAB_NAMA[c.lab]})` : ''}`));
@@ -552,6 +557,7 @@ function renderLabs() {
       ${ed ? `<button type="button" class="btn small lab-up">${f ? 'Ganti file' : 'Unggah file'}</button><button type="button" class="btn ghost small lab-del">✕</button>` : ''}
     </div>`;
   }).join('') || '<p class="muted small-text">Belum ada laporan lab / CoA.</p>';
+  renderLampAuto();
 }
 $('#le-add-lab').addEventListener('click', () => {
   // usulkan POK/NDT dari jeda lead time yang belum masuk daftar lab
@@ -564,7 +570,7 @@ $('#le-add-lab').addEventListener('click', () => {
 });
 $('#le-labs').addEventListener('input', (e) => {
   const row = e.target.closest('.lab-row'); if (!row || !e.target.dataset.l) return;
-  lap.labs[+row.dataset.n][e.target.dataset.l] = e.target.value; setDirty();
+  lap.labs[+row.dataset.n][e.target.dataset.l] = e.target.value; setDirty(); renderLampAuto();
 });
 let labTarget = null;
 $('#le-labs').addEventListener('click', (e) => {
@@ -587,7 +593,7 @@ $('#le-file-lab').addEventListener('change', async (e) => {
     toast('File terunggah. Klik Simpan untuk menautkannya ke laporan.');
   } catch (err) { toast(err.message); } finally { busy(false); }
 });
-['#le-tgl', '#le-lampiran', '#le-distribusi', '#le-catatan'].forEach((s) => $(s).addEventListener('input', () => setDirty()));
+['#le-lampiran', '#le-distribusi', '#le-catatan'].forEach((s) => $(s).addEventListener('input', () => setDirty()));
 
 // ---------- simpan / final ----------
 function bodyLaporan(final = false) {
@@ -603,11 +609,19 @@ async function simpanLaporan(final = false) {
   try {
     const d = await api('/api/laporan/' + lap.id, { method: 'PUT', body: bodyLaporan(final) });
     applyLaporan(d);
-    toast(final ? 'Laporan difinalkan' : 'Laporan tersimpan');
+    toast(final ? 'Laporan difinalkan' : 'Tersimpan sebagai draft');
     return true;
   } catch (err) { $('#le-error').textContent = err.message; window.scrollTo({ top: 0, behavior: 'smooth' }); return false; }
 }
 $('#le-save').addEventListener('click', () => simpanLaporan(false));
+$('#le-back').addEventListener('click', async () => {
+  if (lap.dirty && editable()) {
+    if (confirm('Perubahan belum disimpan. Simpan sebagai draft sebelum kembali?')) { if (!(await simpanLaporan(false))) return; }
+    else if (!confirm('Kembali tanpa menyimpan? Perubahan akan hilang.')) return;
+  }
+  setDirty(false);
+  location.hash = 'laporan';
+});
 $('#le-final').addEventListener('click', () => {
   if (confirm('Finalkan laporan? Setelah final, laporan terkunci (bisa dibuka kembali bila perlu koreksi).')) simpanLaporan(true);
 });
@@ -621,7 +635,11 @@ $('#le-buka').addEventListener('click', async () => {
 });
 
 // ---------- cetak ----------
-function lampiranList() {
+function renderLampAuto() {
+  const a = lampiranList(false);
+  $('#le-lamp-auto').innerHTML = a.length ? a.map((x) => '- ' + esc(x)).join('<br>') : '–';
+}
+function lampiranList(manual = true) {
   const out = [];
   const coa = lap.items.some((i) => i.checks.some((c) => c.g === 'COA')) || lap.labs.some((l) => l.jenis === 'COA');
   if (coa) out.push('Certificate of Analysis');
@@ -631,7 +649,7 @@ function lampiranList() {
     else if (l.jenis === 'NDT') out.push(`Laporan Analisa komposisi material${l.nomor ? ' No. ' + l.nomor : ''}`);
     else if (l.jenis === 'LAIN' && (l.nomor || l.ringkasan)) out.push([l.nomor, l.ringkasan].filter(Boolean).join(' – '));
   }
-  for (const s of $('#le-lampiran').value.split('\n')) { const x = s.replace(/^\s*-\s*/, '').trim(); if (x && !out.includes(x)) out.push(x); }
+  if (manual) for (const s of $('#le-lampiran').value.split('\n')) { const x = s.replace(/^\s*-\s*/, '').trim(); if (x && !out.includes(x)) out.push(x); }
   return [...new Set(out)];
 }
 function laporanPrintHTML() {
@@ -642,13 +660,16 @@ function laporanPrintHTML() {
   const nl = (x) => esc(x || '').replace(/\n/g, '<br>');
   const tgl = (iso) => (iso ? `${String(iso).slice(8, 10)}.${String(iso).slice(5, 7)}.${String(iso).slice(0, 4)}` : '');
   const qtyTxt = (n, u) => (n == null || n === '' ? '' : `${n} ${u || ''}`.trim());
-  const petNama = q.petugas_nama || (state.me.role === 'petugas' ? state.me.name : '');
-  const petBadge = q.petugas_nama ? q.petugas_badge : (state.me.role === 'petugas' ? state.me.badge : '');
-  const badge = (b) => `Badge : ${b ? '# ' + esc(b) : ''}`;
+  // petugas QC terdaftar (register / akun petugas bidang ini); Karung tanpa petugas -> pengguna petugas yang mencetak
+  const pencetak = ['petugas', 'admin'].includes(state.me.role);
+  const petNama = q.petugas_nama || (pencetak ? state.me.name : '');
+  const petBadge = q.petugas_nama ? q.petugas_badge : (pencetak ? state.me.badge : '');
+  const badge = (b) => `Badge : ${b ? esc(b) : ''}`;
+  const tglCetak = tgl(todayJakarta());
   const lamp = lampiranList();
   const fld = (k, v) => `<tr><td class="fk">${k}</td><td class="fc">:</td><td class="fv">${v}</td></tr>`;
-  const sig = (judul, nama, b, first) => `<div class="row sh ${first ? 'first' : ''}">${judul}</div>
-    <div class="row sg"><div class="c1">${esc(nama || '')}</div><div class="c2">${badge(b)}</div><div class="c3">Tanggal :</div><div class="c4"></div></div>`;
+  const sig = (judul, nama, b, first, tanggal = '') => `<div class="row sh ${first ? 'first' : ''}">${judul}</div>
+    <div class="row sg"><div class="c1">${esc(nama || '')}</div><div class="c2">${badge(b)}</div><div class="c3">Tanggal : ${esc(tanggal)}</div><div class="c4"></div></div>`;
 
   // ----- halaman 2: baris tabel -----
   const KES = { OK: 'OK', 'TIDAK OK': 'NOT OK', LANJUT: '', X: '' };
@@ -680,6 +701,9 @@ function laporanPrintHTML() {
     return out;
   }).join('') + blank;
 
+  // stempel halaman 2: QC APPROVED / QC NOT APPROVED (laporan final); draf tetap bertanda DRAF
+  const rek = rekomendasiLap(items);
+  const stamp = !final || !rek ? '' : rek === 'Tolak' ? '<div class="stamp nok"><span>QC NOT APPROVED</span></div>' : '<div class="stamp ok"><span>QC APPROVED</span></div>';
   // ----- halaman 3 dst.: lampiran foto barang, maks. 4 foto per halaman -----
   const fb = fotoBarang();
   const fotoPages = Array.from({ length: Math.ceil(fb.length / 4) }, (_, p) => `
@@ -735,7 +759,11 @@ function laporanPrintHTML() {
   .sg > div { padding: 3.2mm 4.2mm 0; } .sg > div + div { border-left: .75pt solid #000; }
   .sg .c2 { padding-left: 7mm; } .sg .c3 { padding: 3.6mm 1mm 0; }
   /* ---- halaman 2 ---- */
-  .p2 { break-before: page; width: 100%; }
+  .p2 { break-before: page; width: 100%; position: relative; }
+  .stamp { position: absolute; left: 0; right: 0; top: 95mm; text-align: center; z-index: 5; pointer-events: none; }
+  .stamp span { display: inline-block; transform: rotate(-24deg); font-size: 46pt; font-weight: 800; letter-spacing: 2pt; padding: 3mm 8mm;
+    border: 2.5mm double currentColor; border-radius: 4mm; opacity: .28; white-space: nowrap; }
+  .stamp.ok span { color: #0a7a3c; } .stamp.nok span { color: #c00; }
   .h2 { display: grid; grid-template-columns: 15mm 1fr; align-items: center; column-gap: 3mm; }
   .h2 img { width: 12mm; } .h2 .t { font-weight: 700; font-size: 12.5pt; line-height: 1.2; }
   .h2b { text-align: right; font-weight: 700; font-size: 9.5pt; margin: -1mm 0 1.5mm; padding-right: 22mm; }
@@ -763,23 +791,23 @@ ${final ? '' : '<div class="wm">DRAF</div>'}
       ${fld('Cara Penyerahan', esc(String(q.penyerahan || '').toUpperCase()))}
       ${fld('No. Code Material (Mat. Code)', esc(items.map((i) => i.mat_code).filter(Boolean).join(', ')) + (items.some((i) => i.mat_code) ? ',' : ''))}
       ${fld('Nama Part ( Name of Part )', items.map((i) => esc(i.nama)).join('<br>'))}
-      <tr class="gap"><td colspan="3"></td></tr>
       ${fld('Jumlah Item / Quantity', `${items.length} Item;&nbsp; ${esc(items.map((i) => qtyTxt(i.qty, i.uom)).filter(Boolean).join(', '))}`)}
     </table>
   </div>
   <div class="row vk v"><span>Vendor</span><span class="val">${esc(q.vendor)}</span></div>
   <div class="row vk k"><span>Kesimpulan Quality Control</span><span class="val">${esc(kes)}</span></div>
-  <div class="row ld"><div><b>Lampiran :</b><ul>${lamp.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div><b>Distribusi :</b>${nl($('#le-distribusi').value)}</div></div>
+  <div class="row ld"><div><b>Lampiran :</b><ul>${lamp.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div><div><b>Keterangan :</b>${nl($('#le-distribusi').value)}</div></div>
   <div class="row tg">
     <div><span>Tanggal Penerimaan / Kedatangan Barang</span><span>:</span><span>${esc(tgl($('#le-tgl').value))}</span></div>
     <div><span>Tanggal&nbsp; Permintaan QC diterima</span><span>:</span><span>${esc(tgl(q.tgl_masuk))}</span></div>
   </div>
-  ${sig('Petugas Quality Control oleh :', petNama, petBadge, true)}
+  ${sig('Petugas Quality Control oleh :', petNama, petBadge, true, tglCetak)}
   ${sig('Diperiksa oleh :', st.diperiksa_nama, st.diperiksa_badge)}
   ${sig('Disetujui oleh :', st.disetujui_nama, st.disetujui_badge)}
 </div>
 
 <section class="p2">
+  ${stamp}
   <div class="h2"><img src="${logoSrc}" onerror="${logoFb}" alt="PUSRI"><div class="t">DEPARTEMEN INSPEKSI TEKNIK II<br>KELOMPOK QUALITY CONTROL</div></div>
   <div class="h2b">QUALITY CONTROL</div>
   <table class="mt"><tr><td class="k">PO. No.</td><td>: ${esc(q.po_no)}</td></tr><tr><td class="k">PR. No.</td><td>: ${esc(q.no_pr)}</td></tr><tr><td class="k">Document No.</td><td>: ${esc(noQc)}</td></tr></table>
@@ -787,7 +815,7 @@ ${final ? '' : '<div class="wm">DRAF</div>'}
     <colgroup><col style="width:9mm"><col style="width:45mm"><col style="width:44mm"><col style="width:14mm"><col style="width:24mm"><col></colgroup>
     <thead><tr><th>NO</th><th colspan="2">SPESIFIKASI<br>PADA ORDER PEMBELIAN (PO)</th><th>QTY</th><th>KESESUAIAN<br>(OK / NOT OK)</th><th>KETERANGAN</th></tr></thead>
     <tbody>${body2}
-      <tr class="ft"><td colspan="3"><b>Keterangan :</b><br>${nl($('#le-catatan').value)}</td><td colspan="3"><b>Kesimpulan :</b> ${esc(kes)}<br><br>Oleh : ${esc(petNama || '')}${petBadge ? ' # ' + esc(petBadge) : ''}</td></tr>
+      <tr class="ft"><td colspan="3"><b>Keterangan :</b><br>${nl($('#le-catatan').value)}</td><td colspan="3"><b>Kesimpulan :</b> ${esc(kes)}<br><br>Oleh : ${esc(petNama || '')}${petBadge ? ', Badge ' + esc(petBadge) : ''}</td></tr>
     </tbody>
   </table>
 </section>

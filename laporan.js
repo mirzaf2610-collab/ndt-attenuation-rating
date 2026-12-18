@@ -86,6 +86,11 @@ module.exports = function mountLaporan(app, d) {
 
   async function loadReport(itemId, user) {
     const qc = decorate(await getItem(itemId), await holidaySet());
+    // petugas QC: dari register; bila kosong, akun petugas yang terdaftar untuk bidang QC ini
+    if (!qc.petugas_nama && qc.bidang) {
+      const [ps] = await pool.query("SELECT name, badge FROM users WHERE role IN ('petugas', 'admin') AND active = 1 AND FIND_IN_SET(?, REPLACE(bidang, ', ', ',')) ORDER BY role = 'petugas' DESC, id", [qc.bidang]);
+      if (ps.length) { qc.petugas_nama = ps[0].name; qc.petugas_badge = ps[0].badge; qc.petugas_auto = true; }
+    }
     const [[r]] = await pool.query('SELECT r.*, u.name AS updated_nama FROM qc_reports r LEFT JOIN users u ON u.id = r.updated_by WHERE r.item_id = ?', [qc.id]);
     let items = [], labs = [], files = [];
     if (r) {

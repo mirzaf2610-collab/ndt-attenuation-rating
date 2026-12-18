@@ -133,7 +133,7 @@ async function getHolds(ids) {
 }
 
 const ITEM_FIELDS = ['jenis', 'no_qc', 'no_gr', 'po_no', 'no_pr', 'vendor', 'lokasi', 'bidang', 'petugas_id',
-  'tgl_masuk', 'tgl_m', 'tgl_keluar', 'penyerahan', 'hasil', 'pok', 'kendala', 'catatan'];
+  'tgl_masuk', 'tgl_m', 'tgl_keluar', 'tgl_barang', 'penyerahan', 'hasil', 'pok', 'kendala', 'catatan'];
 const PETUGAS_FIELDS = ['kendala', 'catatan'];
 const HASIL = ['Terima', 'Terima Sebagian', 'Tolak', 'Dikembalikan', 'Batal'];
 const HASIL_ITEM = ['Terima', 'Terima Sebagian', 'Tolak'];
@@ -283,6 +283,10 @@ async function validateItem(item, lines, hs, { skipKendala = false, lenient = fa
     if (item[f] > todayJakarta()) throw new HttpError(400, `Tanggal ${label} tidak boleh melebihi hari ini`);
   }
   if (item.tgl_masuk > todayJakarta()) throw new HttpError(400, 'Tanggal P tidak boleh melebihi hari ini');
+  if (item.tgl_barang != null) {
+    if (!isDate(item.tgl_barang)) throw new HttpError(400, `Tanggal penerimaan barang "${item.tgl_barang}" bukan tanggal`);
+    if (item.tgl_barang > todayJakarta()) throw new HttpError(400, 'Tanggal penerimaan barang tidak boleh melebihi hari ini');
+  }
   if (item.penyerahan != null && !PENYERAHAN.includes(item.penyerahan)) throw new HttpError(400, 'Penyerahan harus Final atau Partial');
   if (item.hasil != null && !HASIL.includes(item.hasil)) throw new HttpError(400, `TE/TO "${item.hasil}" tidak dikenali (harus Terima, Terima Sebagian, Tolak, Dikembalikan, atau Batal)`);
   if (lenient) return;
